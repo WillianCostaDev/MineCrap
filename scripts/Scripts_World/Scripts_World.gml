@@ -17,6 +17,9 @@ function WorldBegin(){
 		global.RealChunkSize = 16*16
 		
 		global.RenderDistance = 12
+		
+		global.ChunksLoadPerFrame = 1
+		
 		global.BatchLoadSpeed = 1
 
 		vertex_format_begin()
@@ -51,9 +54,9 @@ function WorldBegin(){
 
 		global.BlockData = []
 		
-		global.BlockData[BlockType.Grass] = { uv_top: [0, 0], uv_foward: [1, 0], uv_back: [1, 0], uv_right: [1, 0], uv_left: [1, 0], uv_bottom: [2, 0] }
-		global.BlockData[BlockType.Dirt] =  { uv_top: [2, 0], uv_foward: [2, 0], uv_back: [2, 0], uv_right: [2, 0], uv_left: [2, 0], uv_bottom: [2, 0] }
-		global.BlockData[BlockType.Stone] = { uv_top: [3, 0], uv_foward: [3, 0], uv_back: [3, 0], uv_right: [3, 0], uv_left: [3, 0], uv_bottom: [3, 0] }
+		global.BlockData[BlockType.Grass] = { UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Dirt] =  { UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Stone] = { UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
 		
 		
 		
@@ -65,12 +68,12 @@ function WorldBegin(){
 			var block_type = new Block()
 
 			block_type.SetFaceUv(
-				block_data.uv_foward,
-				block_data.uv_back,
-				block_data.uv_left,
-				block_data.uv_right,
-				block_data.uv_top,
-				block_data.uv_bottom
+				block_data.UvFwd,
+				block_data.UvBack,
+				block_data.UvL,
+				block_data.UvR,
+				block_data.UvTop,
+				block_data.UvBottom
 			)
 
 			global.BlockTypes[type_index] = block_type
@@ -89,14 +92,14 @@ function WorldRender(){
 		var DirChunk = point_direction(global.camx,global.camy,ChunkX,ChunkY)
 		var DistChunk = point_distance(global.camx,global.camy,ChunkX,ChunkY)
 		
-		var chunk_radius = global.RealChunkSize * 0.71
-		var near_limit = global.RealChunkSize * 1.5
+		var ChunkRad = global.RealChunkSize * 0.71
+		var NearRange = global.RealChunkSize * 1.5
 
-		if DistChunk > near_limit {
-			var angle_margin = darcsin(chunk_radius / DistChunk)
-			var angle_limit = global.cam_fov + angle_margin
+		if DistChunk > NearRange {
+			var AngleSee = darcsin(ChunkRad / DistChunk)
+			var AngleLimit = global.cam_fov + AngleSee
 
-			RenderChunk = abs(angle_difference(DirChunk, global.cam_yaw)) <= angle_limit
+			RenderChunk = abs(angle_difference(DirChunk, global.cam_yaw)) <= AngleLimit
 		}
 		
 		if RenderChunk{
@@ -138,7 +141,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 	array_push(global.ChunksLoaded,LoadedPosSet)
 	
 	BlockIndex = 0
-	BatchSize = 512*global.BatchLoadSpeed
+	BatchSize = 1024*global.BatchLoadSpeed
 	
 	Size = global.ChunkSize
 	SizeReal = global.RealChunkSize
@@ -182,14 +185,14 @@ function Chunk(LoadedPosSet = noone) constructor{
 	Unload = function(){
 		show_debug_message("Chunk "+string(Id)+" Left Memory")
 		
-		var render_index = array_get_index(global.ChunksRender, self)
-		if render_index >= 0 array_delete(global.ChunksRender, render_index, 1)
+		var RenderIndex = array_get_index(global.ChunksRender, self)
+		if RenderIndex >= 0 array_delete(global.ChunksRender, RenderIndex, 1)
 
-		var build_index = array_get_index(global.ChunksBuild, self)
-		if build_index >= 0 array_delete(global.ChunksBuild, build_index, 1)
+		var BuildIndex = array_get_index(global.ChunksBuild, self)
+		if BuildIndex >= 0 array_delete(global.ChunksBuild, BuildIndex, 1)
 		
-		var loaded_index = array_get_index(global.ChunksLoaded, LoadedPos)
-		if loaded_index >= 0 array_delete(global.ChunksLoaded, loaded_index, 1)
+		var LoadedIndex = array_get_index(global.ChunksLoaded, LoadedPos)
+		if LoadedIndex >= 0 array_delete(global.ChunksLoaded, LoadedIndex, 1)
 
 		ChunkClear()
 	}
@@ -298,6 +301,7 @@ function ChunkMain(){
 	var InYWorldChunk = floor(InYref/global.RealChunkSize)*global.RealChunkSize
 	var InZWorldChunk = floor(InZref/global.RealChunkSize)*global.RealChunkSize
 	
+	//Check if is in New Chunk
 	if global.InChunk != string(InXWorldChunk)+","+string(InYWorldChunk)+","+string(InZWorldChunk){
 		NeedUpdate = true
 		
@@ -308,12 +312,12 @@ function ChunkMain(){
 		for(var xrender = -RenderDistance; xrender <= RenderDistance; xrender++){
 		
 			if chunk_added {
-				array_sort(global.ChunksBuild, function(first_chunk, second_chunk) {
-					var half_size = global.RealChunkSize / 2
-					var first_distance = point_distance(global.camx, global.camy, first_chunk.PositionX + half_size, first_chunk.PositionY + half_size)
-					var second_distance = point_distance(global.camx, global.camy, second_chunk.PositionX + half_size, second_chunk.PositionY + half_size)
+				array_sort(global.ChunksBuild, function(Chunk1, Chunk2) {
+					var CenterOffset = global.RealChunkSize / 2
+					var CloseDist = point_distance(global.camx, global.camy, Chunk1.PositionX + CenterOffset, Chunk1.PositionY + CenterOffset)
+					var FarDist = point_distance(global.camx, global.camy, Chunk2.PositionX + CenterOffset, Chunk2.PositionY + CenterOffset)
 
-					return first_distance - second_distance
+					return CloseDist - FarDist
 				})
 			}
 		
@@ -364,15 +368,51 @@ function ChunkMain(){
 	//Push to memory and build vertices 1 chunk per frame
 	if array_length(global.ChunksBuild) > 0{
 		
-		if global.ChunksBuild[0].Loaded = false{
-			global.ChunksBuild[0].BruteLoad()
-		}
+		var skipChunkOffset = 0
 		
-		//Build Meshs Per frames
-		global.ChunksBuild[0].BuildMeshs()
+		for(var i = skipChunkOffset; i < global.ChunksLoadPerFrame+skipChunkOffset; i++){
+			
+			//If i is outside range, break
+			if i > array_length(global.ChunksBuild)-1{
+				break;
+			}
+			
+			//Load view Chunks First
+			var SkipChunk = false
+			
+			var ChunkX = global.ChunksBuild[i].PositionX + global.RealChunkSize/2
+			var ChunkY = global.ChunksBuild[i].PositionY + global.RealChunkSize/2
+			var ChunkZ = global.ChunksBuild[i].PositionZ + global.RealChunkSize/2
 		
-		if global.ChunksBuild[0].Builded = true{
-			array_delete(global.ChunksBuild,0,1)
+			var DirChunk = point_direction(global.camx,global.camy,ChunkX,ChunkY)
+			var DistChunk = point_distance(global.camx,global.camy,ChunkX,ChunkY)
+		
+			var ChunkRad = global.RealChunkSize * 0.71
+			var NearRange = global.RealChunkSize * 1.5
+
+			if DistChunk > NearRange {
+				var AngleSee = darcsin(ChunkRad / DistChunk)
+				var AngleLimit = global.cam_fov + AngleSee
+
+				SkipChunk = abs(angle_difference(DirChunk, global.cam_yaw)) >= AngleLimit
+			}
+		
+			if !SkipChunk{
+			
+				//Actual Loader
+				if global.ChunksBuild[i].Loaded = false{
+					global.ChunksBuild[i].BruteLoad()
+				}
+		
+				//Build Meshs Per frames
+				global.ChunksBuild[i].BuildMeshs()
+		
+				if global.ChunksBuild[i].Builded = true{
+					array_delete(global.ChunksBuild,i,1)
+				}
+			}else{
+				skipChunkOffset ++
+			}
 		}
 	}
 	
@@ -395,9 +435,9 @@ function WolrdMain(){
 	global.CurrentTime += 1/60
 	
 	if global.CurrentTime < 5{
-		global.BatchLoadSpeed = 8
+		global.BatchLoadSpeed = 4
 	}else{
-		global.BatchLoadSpeed = 1
+		global.BatchLoadSpeed = 4
 	}
 }
 
