@@ -28,8 +28,8 @@
 //Jump
 var jump_input = keyboard_check(vk_space)
 
-if jump_input{
-	zspd += jump
+if jump_input and grounded{
+	zspd = jump
 }
 
 //Run
