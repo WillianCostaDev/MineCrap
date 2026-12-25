@@ -20,17 +20,4 @@ array_push(global.Player,current_player)
 
 WorldBegin()
 
-Grass = new Block() 
-
-var SideGrass = [1,0]
-var DownGrass = [2,0]
-var TopGrass =  [0,0]
-Grass.SetFaceUv(SideGrass,SideGrass,SideGrass,SideGrass,TopGrass,DownGrass)
-
-StartBlockMesh()
-
-Grass.BuildMesh()
-
-StopBlockMesh()
-
 #endregion
