@@ -61,6 +61,23 @@ function Block() constructor{
 	UvFaceUp =    [0,0]
 	UvFaceDown =  [0,0]
 	
+	SetFaceUv = function(
+		UvFoward =  [0,0],
+		UvBack =    [0,0],
+		UvLeft =    [0,0],
+		UvRight =   [0,0],
+		UvUp =      [0,0],
+		UvDown =    [0,0]
+	)
+	{
+		UvFaceFoward =[UvFoward[0]*Size,UvFoward[1]*Size]
+		UvFaceBack =  [UvBack[0]*Size,UvBack[1]*Size]
+		UvFaceLeft =  [UvLeft[0]*Size,UvLeft[1]*Size]
+		UvFaceRight = [UvRight[0]*Size,UvRight[1]*Size]
+		UvFaceUp =    [UvUp[0]*Size,UvUp[1]*Size]
+		UvFaceDown =  [UvDown[0]*Size,UvDown[1]*Size]
+	}
+	
 	BuildMesh = function(){
 	
 		#region Y FACE
