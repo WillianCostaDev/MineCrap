@@ -18,6 +18,9 @@ array_push(global.Player,current_player)
 
 #region World
 
+global.SkyColor = #9bd6ff
+global.FogDist = 256*4
+
 WorldBegin()
 
 #endregion

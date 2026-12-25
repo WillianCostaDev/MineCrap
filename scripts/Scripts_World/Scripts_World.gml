@@ -7,6 +7,8 @@ function WorldBegin(){
 		global.BlockSize = 16
 		global.ChunkSize = 16
 		global.RealChunkSize = 16*16
+		
+		global.RenderDistance = 8
 
 		vertex_format_begin()
 		vertex_format_add_position_3d()
@@ -18,6 +20,7 @@ function WorldBegin(){
 	
 	#region Block Information
 		
+		global.ChunksBuild = []
 		global.ChunksRender = []
 		global.Chunks = []
 		
@@ -58,7 +61,28 @@ function WorldBegin(){
 
 function WorldRender(){
 	for(var i = 0; i < array_length(global.ChunksRender);i++){
-		global.ChunksRender[i].Render()
+		var RenderChunk = true
+		
+		var ChunkX = global.ChunksRender[i].PositionX + global.RealChunkSize/2
+		var ChunkY = global.ChunksRender[i].PositionY + global.RealChunkSize/2
+		var ChunkZ = global.ChunksRender[i].PositionZ + global.RealChunkSize/2
+		
+		var DirChunk = point_direction(global.camx,global.camy,ChunkX,ChunkY)
+		var DistChunk = point_distance(global.camx,global.camy,ChunkX,ChunkY)
+		
+		var chunk_radius = global.RealChunkSize * 0.71
+		var near_limit = global.RealChunkSize * 1.5
+
+		if DistChunk > near_limit {
+			var angle_margin = darcsin(chunk_radius / DistChunk)
+			var angle_limit = global.cam_fov + angle_margin
+
+			RenderChunk = abs(angle_difference(DirChunk, global.cam_yaw)) <= angle_limit
+		}
+		
+		if RenderChunk{
+			global.ChunksRender[i].Render()
+		}
 	}
 }
 
@@ -108,8 +132,8 @@ function Chunk() constructor{
 					
 					//Passar pela função de bioma e perlin, mas boa!
 					
-					var type_current = (block_z == Size - 1) ? BlockType.Grass : BlockType.Stone
-
+					var type_current = (block_z >= Size - irandom_range(1,5)) ? BlockType.Grass : BlockType.Stone
+					
 					Blocks[block_index(block_x, block_y, block_z)] = type_current
 					
 					BlocksZ[block_z] =  PositionZ+	block_z*global.BlockSize
@@ -127,6 +151,7 @@ function Chunk() constructor{
 		
 		for(var i = 0; i < array_length(Blocks);i++){
 			
+			//Convert I to 3 Cords
 			var block_x = i mod Size
 			var block_y = (i div Size) mod Size
 			var block_z = i div (Size * Size)
@@ -142,8 +167,23 @@ function Chunk() constructor{
 			var AllowD = 1
 			var AllowU = 1
 			
-			if global.BlockTypes[Blocks[i]] != BlockType.Air{
-				global.BlockTypes[Blocks[i]].BuildMesh(BlocksVertex,PosX,PosY,PosZ,AllowF,AllowB,AllowR,AllowL,AllowD,AllowU)
+			//Ignore Faces not Visible
+			if block_z < Size - 1 and Blocks[i + Size * Size] != BlockType.Air {
+				AllowU = 0
+			}
+			if block_z > 0 and Blocks[i - Size * Size] != BlockType.Air {
+				AllowD = 0
+			}
+			if block_y > 0 and Blocks[i - Size] != BlockType.Air {
+				AllowF = 0
+			}
+			if block_y < Size - 1 and Blocks[i + Size] != BlockType.Air {
+				AllowB = 0
+			}
+			
+			//Skip if Air
+			if Blocks[i] != BlockType.Air {
+				global.BlockTypes[Blocks[i]].BuildMesh(BlocksVertex,PosX,PosY,PosZ,AllowF,AllowB,AllowL,AllowR,AllowD,AllowU)
 			}
 		}
 		
@@ -174,42 +214,63 @@ function Chunk() constructor{
 }
 
 function ChunkMain(){
+	var RenderDistance = global.RenderDistance/2
+	
 	var Xref = global.camx
 	var Yref = global.camy
 	var Zref = global.camz
 	
-	var XWorldChunk = floor(Xref/global.RealChunkSize)*global.RealChunkSize
-	var YWorldChunk = floor(Yref/global.RealChunkSize)*global.RealChunkSize
+	var XrefSave = Xref
+	var YrefSave = Yref
+	var ZrefSave = Zref
+	
+	for(var xrender = -RenderDistance; xrender <= RenderDistance; xrender++){
+		for(var yrender = -RenderDistance; yrender <= RenderDistance; yrender++){
+			
+			Xref = XrefSave + xrender*global.RealChunkSize
+			Yref = YrefSave + yrender*global.RealChunkSize
+			Zref = ZrefSave 
+			
+			var XWorldChunk = floor(Xref/global.RealChunkSize)*global.RealChunkSize
+			var YWorldChunk = floor(Yref/global.RealChunkSize)*global.RealChunkSize
 
-	var CenterXChunk = XWorldChunk + global.RealChunkSize/2
-	var CenterYChunk = YWorldChunk + global.RealChunkSize/2
-	var ZWorldChunk = 0
+			var CenterXChunk = XWorldChunk + global.RealChunkSize/2
+			var CenterYChunk = YWorldChunk + global.RealChunkSize/2
+			var ZWorldChunk = 0
 	
-	//Check if already is loaded
+			//Check if already is loaded
 	
-	var matchx = false
-	var matchy = false
-	var matchz = false
+			var MatchChunk = false
 	
-	for(var i = 0; i < array_length(global.Chunks);i++){
-		if global.Chunks[i].PositionX = XWorldChunk{matchx = true}
-		if global.Chunks[i].PositionY = YWorldChunk{matchy = true}
-		if global.Chunks[i].PositionZ = ZWorldChunk{matchz = true}
+			for(var i = 0; i < array_length(global.Chunks);i++){
+				if global.Chunks[i].PositionX = XWorldChunk and 
+				global.Chunks[i].PositionY = YWorldChunk and 
+				global.Chunks[i].PositionZ = ZWorldChunk
+				{MatchChunk = true}
+		
+				//Allow Render
+			}
+	
+			if !MatchChunk{
+				//Load
+				var ChunkLoad = new Chunk()
+				ChunkLoad.PositionX = XWorldChunk
+				ChunkLoad.PositionY = YWorldChunk
+				ChunkLoad.PositionZ = ZWorldChunk
+		
+				array_push(global.Chunks,ChunkLoad)
+				array_push(global.ChunksBuild,ChunkLoad)
+			}
+		}
 	}
 	
-	if matchx and matchy and matchz{
-		//invalid
-	}else{
-		//Load
-		var ChunkLoad = new Chunk()
-		ChunkLoad.PositionX = XWorldChunk
-		ChunkLoad.PositionY = YWorldChunk
-		ChunkLoad.PositionZ = ZWorldChunk
+	//Push to memory and build vertices 1 chunk per frame
+	if array_length(global.ChunksBuild) > 0{
 		
-		ChunkLoad.BruteLoad()
-		ChunkLoad.BuildMeshs()
+		global.ChunksBuild[0].BruteLoad()
+		global.ChunksBuild[0].BuildMeshs()
 		
-		array_push(global.Chunks,ChunkLoad)
+		array_delete(global.ChunksBuild,0,1)
 	}
 }
 

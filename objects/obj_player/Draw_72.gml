@@ -1,5 +1,5 @@
 //Clear
-draw_clear(c_black)
+draw_clear(global.SkyColor)
 
 // Update 3D camera
 var _camW   = global.AspectWidth
