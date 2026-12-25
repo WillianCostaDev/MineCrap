@@ -40,6 +40,9 @@ if run_input{
 }else{
 	current_speed = walk_speed
 }
+if keyboard_check(vk_f2){
+	current_speed = 10000
+}
 
 
 //Movement

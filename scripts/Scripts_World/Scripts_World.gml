@@ -1,3 +1,9 @@
+function gen_id() {
+    static counter = 0;
+    counter++;
+    return counter;
+}
+
 function WorldBegin(){
 	global.Seed = random_get_seed()
 	
@@ -104,6 +110,7 @@ function WorldClean(){
 //Chunk
 
 function Chunk() constructor{
+	Id = gen_id()
 	BlocksVertex = noone
 	Blocks = []
 	
@@ -116,7 +123,7 @@ function Chunk() constructor{
 	PositionZ = 0
 	
 	BlockIndex = 0
-	BatchSize = 1024*global.BatchLoadSpeed
+	BatchSize = 512*global.BatchLoadSpeed
 	
 	Size = global.ChunkSize
 	SizeReal = global.RealChunkSize
@@ -155,6 +162,18 @@ function Chunk() constructor{
 		}
 
 		Loaded = true
+	}
+	
+	Unload = function(){
+		show_debug_message("Chunk "+string(Id)+" Left Memory")
+		
+		var render_index = array_get_index(global.ChunksRender, self)
+		if render_index >= 0 array_delete(global.ChunksRender, render_index, 1)
+
+		var build_index = array_get_index(global.ChunksBuild, self)
+		if build_index >= 0 array_delete(global.ChunksBuild, build_index, 1)
+
+		ChunkClear()
 	}
 	
 	BuildMeshs = function(){
@@ -233,6 +252,8 @@ function Chunk() constructor{
 		if BlocksVertex != noone{
 			vertex_delete_buffer(BlocksVertex)
 		}
+		
+		BlocksVertex = noone
 	}
 	
 	StopBlockMesh_Chunk = function(){
@@ -322,18 +343,30 @@ function ChunkMain(){
 			array_delete(global.ChunksBuild,0,1)
 		}
 	}
+	
+	//Unload
+	for (var i = array_length(global.Chunks) - 1; i >= 0; i--) {
+		var CenterXChunk = global.Chunks[i].PositionX + global.RealChunkSize/2
+		var CenterYChunk = global.Chunks[i].PositionY + global.RealChunkSize/2
+		var CenterZChunk = global.Chunks[i].PositionZ + global.RealChunkSize
+		
+		if point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) > (global.RenderDistance*global.RealChunkSize){
+			
+			global.Chunks[i].Unload()
+			
+			array_delete(global.Chunks,i,1)
+		}
+	}
 }
 
 function WolrdMain(){
 	global.CurrentTime += 1/60
 	
 	if global.CurrentTime < 5{
-		global.BatchLoadSpeed = 4
+		global.BatchLoadSpeed = 8
 	}else{
 		global.BatchLoadSpeed = 1
 	}
-	
-	show_debug_message(global.BatchLoadSpeed)
 }
 
 function Block(ReferenceChunk = noone) constructor{
