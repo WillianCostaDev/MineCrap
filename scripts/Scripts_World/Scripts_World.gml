@@ -9,6 +9,7 @@ function WorldBegin(){
 		global.RealChunkSize = 16*16
 		
 		global.RenderDistance = 12
+		global.BatchLoadSpeed = 1
 
 		vertex_format_begin()
 		vertex_format_add_position_3d()
@@ -16,6 +17,12 @@ function WorldBegin(){
 		vertex_format_add_colour()
 		global.WorldFormat = vertex_format_end()
 		
+	#endregion
+	
+	#region
+		//World Infomation
+		global.CurrentTime = 0
+	
 	#endregion
 	
 	#region Block Information
@@ -109,7 +116,7 @@ function Chunk() constructor{
 	PositionZ = 0
 	
 	BlockIndex = 0
-	BatchSize = 1024
+	BatchSize = 1024*global.BatchLoadSpeed
 	
 	Size = global.ChunkSize
 	SizeReal = global.RealChunkSize
@@ -246,7 +253,20 @@ function ChunkMain(){
 	var YrefSave = Yref
 	var ZrefSave = Zref
 	
+	var chunk_added = false
+	
 	for(var xrender = -RenderDistance; xrender <= RenderDistance; xrender++){
+		
+		if chunk_added {
+			array_sort(global.ChunksBuild, function(first_chunk, second_chunk) {
+				var half_size = global.RealChunkSize / 2
+				var first_distance = point_distance(global.camx, global.camy, first_chunk.PositionX + half_size, first_chunk.PositionY + half_size)
+				var second_distance = point_distance(global.camx, global.camy, second_chunk.PositionX + half_size, second_chunk.PositionY + half_size)
+
+				return first_distance - second_distance
+			})
+		}
+		
 		for(var yrender = -RenderDistance; yrender <= RenderDistance; yrender++){
 			
 			Xref = XrefSave + xrender*global.RealChunkSize
@@ -282,6 +302,8 @@ function ChunkMain(){
 		
 				array_push(global.Chunks,ChunkLoad)
 				array_push(global.ChunksBuild,ChunkLoad)
+				
+				chunk_added = true
 			}
 		}
 	}
@@ -302,7 +324,17 @@ function ChunkMain(){
 	}
 }
 
-
+function WolrdMain(){
+	global.CurrentTime += 1/60
+	
+	if global.CurrentTime < 5{
+		global.BatchLoadSpeed = 4
+	}else{
+		global.BatchLoadSpeed = 1
+	}
+	
+	show_debug_message(global.BatchLoadSpeed)
+}
 
 function Block(ReferenceChunk = noone) constructor{
 	PositionX = 0

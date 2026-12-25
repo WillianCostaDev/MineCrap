@@ -1,1 +1,3 @@
+WolrdMain()
+
 ChunkMain()
