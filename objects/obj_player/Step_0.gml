@@ -70,7 +70,7 @@ if grounded{
 
 
 //Current Ground Check
-var zFix = 16*16
+var zFix = ((global.WolrdHeight+1)*16)*16
 
 if z <= zFix{
 	grounded = true
