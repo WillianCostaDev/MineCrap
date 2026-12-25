@@ -32,6 +32,8 @@
     {"id":{"name":"Room1","path":"rooms/Room1/Room1.yy",},},
     {"id":{"name":"Scripts_Entity","path":"scripts/Scripts_Entity/Scripts_Entity.yy",},},
     {"id":{"name":"Scripts_World","path":"scripts/Scripts_World/Scripts_World.yy",},},
+    {"id":{"name":"spr_block_atlas","path":"sprites/spr_block_atlas/spr_block_atlas.yy",},},
+    {"id":{"name":"spr_block_Tile","path":"sprites/spr_block_Tile/spr_block_Tile.yy",},},
     {"id":{"name":"spr_block","path":"sprites/spr_block/spr_block.yy",},},
     {"id":{"name":"spr_box","path":"sprites/spr_box/spr_box.yy",},},
   ],
