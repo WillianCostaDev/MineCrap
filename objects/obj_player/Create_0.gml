@@ -58,3 +58,6 @@ current_speed = walk_speed
 //Damps
 damp_speed = 0.2
 damp_air = 0.05
+
+
+global.OffsetDebug = 0

@@ -5,12 +5,15 @@ function gen_id() {
 }
 
 function WorldBegin(){
+	//Wolrd Seed
+	randomise()
 	global.Seed = random_get_seed()
+	random_set_seed(global.Seed)
 	
 	#region World Config
 		global.AtlasTexture = sprite_get_texture(spr_block_atlas,0)
 		
-		global.WolrdHeight = 2
+		global.WolrdHeight = 16
 
 		global.BlockSize = 16
 		global.ChunkSize = 16
@@ -34,6 +37,15 @@ function WorldBegin(){
 		//World Infomation
 		global.CurrentTime = 0
 	
+		//Height Information
+		global.PermNoise = []
+		
+		for (var i = 0; i < 256; i += 1) {
+			global.PermNoise[i] = random_range(0, 32767);
+		}
+		
+		//global.HeightNoise = HeightWorld()
+		
 	#endregion
 	
 	#region Block Information
@@ -49,6 +61,7 @@ function WorldBegin(){
 			Grass,
 			Dirt,
 			Stone,
+			Debug,
 			Count
 		}
 
@@ -57,6 +70,7 @@ function WorldBegin(){
 		global.BlockData[BlockType.Grass] = { UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
 		global.BlockData[BlockType.Dirt] =  { UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
 		global.BlockData[BlockType.Stone] = { UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
+		global.BlockData[BlockType.Debug] = { UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
 		
 		
 		
@@ -116,11 +130,75 @@ function WorldClean(){
 	}
 }
 
-function GetBlockWorld(Xreal,Yreal,Zreal){
-	var BlockType_Set = BlockType.Stone
+#region Blocks and Height with Noise
+
+	function GetBlockWorld(ChunkReference, Xreal, Yreal ,Zreal){
 	
-	return BlockType_Set
-}
+		var BlockType_Set = BlockType.Stone
+	
+		var BlockX = Xreal/global.BlockSize
+		var BlockY = Yreal/global.BlockSize
+		var BlockZ = Zreal/global.BlockSize
+	
+		//Sum
+		var AcessBlockX = -(ChunkReference.PositionX/global.BlockSize)+(BlockX)
+		var AcessBlockY = -(ChunkReference.PositionY/global.BlockSize)+(BlockY)
+		
+		//CURRENT HEIGHT
+		var Height = ChunkReference.BlocksHeight[AcessBlockX,AcessBlockY]
+	
+		var DirtZ = 6
+	
+		var Zclear = 128 + Height
+	
+		if BlockZ > Zclear{
+			BlockType_Set = BlockType.Air
+		}
+		if BlockZ > Zclear-DirtZ and BlockZ < Zclear{
+			BlockType_Set = BlockType.Dirt
+		}
+		if BlockZ = round(Zclear){
+			BlockType_Set = BlockType.Grass
+		}
+	
+		return BlockType_Set
+	}
+	
+	function GetHeight(ChunkReference,Xinform,Yinform){
+		var HeightInform = 0
+		
+		HeightInform = HeightPoint(Xinform,Yinform)
+		
+		return HeightInform;
+	}
+	
+	
+	function HeightPoint(Xinform,Yinform){
+		var SumHeight = []
+		
+		//Terreno
+		var BaseHeight = NoisePoint(Xinform,Yinform,64)*16
+		array_push(SumHeight,BaseHeight)
+		
+		//Cliffs
+		var CliffMul = NoisePoint(Xinform,Yinform,64)
+		
+		var SecoHeight = (NoisePoint(Xinform,Yinform,16)*32)*CliffMul
+		array_push(SumHeight,SecoHeight)
+		
+		
+		
+		//
+		var FinalHeight = 0
+		
+		for(var i = 0; i < array_length(SumHeight);i++){
+			FinalHeight += SumHeight[i]
+		}
+		
+		return FinalHeight
+	}
+
+#endregion
 
 //Chunk
 
@@ -132,6 +210,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 	BlocksX = []
 	BlocksY = []
 	BlocksZ = []
+	BlocksHeight = []
 	
 	PositionX = 0
 	PositionY = 0
@@ -161,14 +240,19 @@ function Chunk(LoadedPosSet = noone) constructor{
 	
 	BruteLoad = function() {
 		Blocks = array_create(Size * Size * Size, BlockType.Air)
-
+		
 		for (var block_x = 0; block_x < Size; block_x++) {
 			for (var block_y = 0; block_y < Size; block_y++) {
+				
+				//Height
+				BlocksHeight[block_x,block_y] = GetHeight(self,block_x+(PositionX/16),block_y+(PositionY/16))
+				
+				//Zpass
 				for (var block_z = 0; block_z < Size; block_z++) {
 					
 					//Passar pela função de bioma e perlin, mas boa!
 					
-					var type_current = GetBlockWorld( PositionX+	block_x*global.BlockSize,PositionY+	block_y*global.BlockSize, PositionZ+	block_z*global.BlockSize)
+					var type_current = GetBlockWorld(self, PositionX+	block_x*global.BlockSize,PositionY+	block_y*global.BlockSize, PositionZ+	block_z*global.BlockSize)
 					
 					Blocks[block_index(block_x, block_y, block_z)] = type_current
 					
@@ -178,7 +262,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 			}
 			BlocksX[block_x] =  PositionX+	block_x*global.BlockSize
 		}
-
+		
 		Loaded = true
 	}
 	
@@ -244,6 +328,17 @@ function Chunk(LoadedPosSet = noone) constructor{
 			
 				BlockIndex ++
 			}
+			
+			if BlockIndex >= array_length(Blocks){
+				//Same as down below
+				StopBlockMesh_Chunk()
+				Builded = true
+				Building= false
+				BlockIndex = 0
+		
+				//Push to RENDER
+				array_push(global.ChunksRender,self)
+			}
 		}else{
 		
 			StopBlockMesh_Chunk()
@@ -258,7 +353,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 	}
 	
 	Render = function(){
-		if Builded{
+		if Builded and BlocksVertex != noone{
 			vertex_submit(BlocksVertex,pr_trianglelist,global.AtlasTexture)
 		}
 	}
@@ -272,14 +367,21 @@ function Chunk(LoadedPosSet = noone) constructor{
 	}
 	
 	StopBlockMesh_Chunk = function(){
-		//Fim do Formato
-		vertex_end(BlocksVertex)
-		vertex_freeze(BlocksVertex)
+		
+		if vertex_get_number(BlocksVertex) = 0{
+			//Se Vazio
+			ChunkClear()
+		}else{
+			//Fim do Formato
+			vertex_end(BlocksVertex)
+			vertex_freeze(BlocksVertex)
+		}
 	}
 }
 
 function ChunkMain(){
 	var RenderDistance = global.RenderDistance/2
+	var RenderDistanceVetical = global.RenderDistance/2
 	
 	var Xref = global.camx
 	var Yref = global.camy
@@ -287,9 +389,9 @@ function ChunkMain(){
 	
 	var XrefSave = Xref
 	var YrefSave = Yref
-	var ZrefSave = 0
+	var ZrefSave = Zref
 	
-	var chunk_added = false
+	var ChunkAdded = false
 	
 	var NeedUpdate = false
 	
@@ -309,20 +411,9 @@ function ChunkMain(){
 	}
 	
 	if NeedUpdate{
-		for(var xrender = -RenderDistance; xrender <= RenderDistance; xrender++){
-		
-			if chunk_added {
-				array_sort(global.ChunksBuild, function(Chunk1, Chunk2) {
-					var CenterOffset = global.RealChunkSize / 2
-					var CloseDist = point_distance(global.camx, global.camy, Chunk1.PositionX + CenterOffset, Chunk1.PositionY + CenterOffset)
-					var FarDist = point_distance(global.camx, global.camy, Chunk2.PositionX + CenterOffset, Chunk2.PositionY + CenterOffset)
-
-					return CloseDist - FarDist
-				})
-			}
-		
+		for(var xrender = -RenderDistance; xrender <= RenderDistance; xrender++){	
 			for(var yrender = -RenderDistance; yrender <= RenderDistance; yrender++){
-				for(var zrender = 0; zrender <= global.WolrdHeight; zrender++){
+				for(var zrender = -RenderDistanceVetical; zrender <= RenderDistanceVetical; zrender++){
 			
 					Xref = XrefSave + xrender*global.RealChunkSize
 					Yref = YrefSave + yrender*global.RealChunkSize
@@ -331,6 +422,13 @@ function ChunkMain(){
 					var XWorldChunk = floor(Xref/global.RealChunkSize)*global.RealChunkSize
 					var YWorldChunk = floor(Yref/global.RealChunkSize)*global.RealChunkSize
 					var ZWorldChunk = floor(Zref/global.RealChunkSize)*global.RealChunkSize
+					
+					var InWolrdVerticalBounds = true
+					
+					//World Height
+					if ZWorldChunk < 0 or ZWorldChunk > global.WolrdHeight*global.RealChunkSize{
+						InWolrdVerticalBounds = false
+					}
 
 					var CenterXChunk = XWorldChunk + global.RealChunkSize/2
 					var CenterYChunk = YWorldChunk + global.RealChunkSize/2
@@ -347,7 +445,7 @@ function ChunkMain(){
 		
 					//Allow Render
 	
-					if !MatchChunk{
+					if !MatchChunk and InWolrdVerticalBounds{
 						//Load
 						var ChunkLoad = new Chunk(LoadedPosgGet)
 						ChunkLoad.PositionX = XWorldChunk
@@ -358,10 +456,20 @@ function ChunkMain(){
 						array_push(global.Chunks,ChunkLoad)
 						array_push(global.ChunksBuild,ChunkLoad)
 				
-						chunk_added = true
+						ChunkAdded = true
 					}
 				}
 			}
+		}
+		//Render Near Chunks
+		if ChunkAdded {
+			array_sort(global.ChunksBuild, function(Chunk1, Chunk2) {
+				var CenterOffset = global.RealChunkSize / 2
+				var CloseDist = point_distance_3d(global.camx, global.camy, global.camz, Chunk1.PositionX + CenterOffset, Chunk1.PositionY + CenterOffset, Chunk1.PositionZ + CenterOffset)
+				var FarDist = point_distance_3d(global.camx, global.camy, global.camz, Chunk2.PositionX + CenterOffset, Chunk2.PositionY + CenterOffset, Chunk2.PositionZ + CenterOffset)
+
+				return CloseDist - FarDist
+			})
 		}
 	}
 	

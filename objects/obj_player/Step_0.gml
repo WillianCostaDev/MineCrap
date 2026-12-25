@@ -41,6 +41,9 @@ if run_input{
 	current_speed = walk_speed
 }
 if keyboard_check(vk_f2){
+	current_speed = 100
+}
+if keyboard_check(vk_f3){
 	current_speed = 10000
 }
 
@@ -70,7 +73,16 @@ if grounded{
 
 
 //Current Ground Check
-var zFix = ((global.WolrdHeight+1)*16)*16
+var zFix = (((global.WolrdHeight/2))*16)*16
+
+zFix += 16 + global.OffsetDebug
+
+if keyboard_check(vk_space){
+	global.OffsetDebug += 8
+}
+if keyboard_check(vk_shift){
+	global.OffsetDebug -= 8
+}
 
 if z <= zFix{
 	grounded = true
