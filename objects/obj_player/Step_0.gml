@@ -67,7 +67,7 @@ if grounded{
 
 
 //Current Ground Check
-var zFix = 32*16
+var zFix = 16*16
 
 if z <= zFix{
 	grounded = true

@@ -8,7 +8,7 @@ function WorldBegin(){
 		global.ChunkSize = 16
 		global.RealChunkSize = 16*16
 		
-		global.RenderDistance = 8
+		global.RenderDistance = 12
 
 		vertex_format_begin()
 		vertex_format_add_position_3d()
@@ -108,10 +108,14 @@ function Chunk() constructor{
 	PositionY = 0
 	PositionZ = 0
 	
+	BlockIndex = 0
+	BatchSize = 1024
+	
 	Size = global.ChunkSize
 	SizeReal = global.RealChunkSize
 	Loaded = false
 	Builded = false
+	Building = false
 	
 	StartBlockMesh_Chunk = function(){
 		BlocksVertex = vertex_create_buffer()
@@ -147,51 +151,69 @@ function Chunk() constructor{
 	}
 	
 	BuildMeshs = function(){
-		StartBlockMesh_Chunk()
-		
-		for(var i = 0; i < array_length(Blocks);i++){
+		if Building = false{
+			StartBlockMesh_Chunk()
 			
-			//Convert I to 3 Cords
-			var block_x = i mod Size
-			var block_y = (i div Size) mod Size
-			var block_z = i div (Size * Size)
-			
-			var PosX = BlocksX[block_x]
-			var PosY = BlocksY[block_y]
-			var PosZ = BlocksZ[block_z]
-			
-			var AllowF = 1
-			var AllowB = 1
-			var AllowR = 1
-			var AllowL = 1
-			var AllowD = 1
-			var AllowU = 1
-			
-			//Ignore Faces not Visible
-			if block_z < Size - 1 and Blocks[i + Size * Size] != BlockType.Air {
-				AllowU = 0
-			}
-			if block_z > 0 and Blocks[i - Size * Size] != BlockType.Air {
-				AllowD = 0
-			}
-			if block_y > 0 and Blocks[i - Size] != BlockType.Air {
-				AllowF = 0
-			}
-			if block_y < Size - 1 and Blocks[i + Size] != BlockType.Air {
-				AllowB = 0
-			}
-			
-			//Skip if Air
-			if Blocks[i] != BlockType.Air {
-				global.BlockTypes[Blocks[i]].BuildMesh(BlocksVertex,PosX,PosY,PosZ,AllowF,AllowB,AllowL,AllowR,AllowD,AllowU)
-			}
+			Building = true
 		}
 		
-		StopBlockMesh_Chunk()
-		Builded = true
+		if BlockIndex < array_length(Blocks){
+			repeat(BatchSize){
+			
+				//Convert I to 3 Cords
+				var block_x = BlockIndex mod Size
+				var block_y = (BlockIndex div Size) mod Size
+				var block_z = BlockIndex div (Size * Size)
+			
+				var PosX = BlocksX[block_x]
+				var PosY = BlocksY[block_y]
+				var PosZ = BlocksZ[block_z]
+			
+				var AllowF = 1
+				var AllowB = 1
+				var AllowR = 1
+				var AllowL = 1
+				var AllowD = 1
+				var AllowU = 1
+			
+				//Ignore Faces not Visible
+				if block_z < Size - 1 and Blocks[BlockIndex + Size * Size] != BlockType.Air {
+					AllowU = 0
+				}
+				if block_z > 0 and Blocks[BlockIndex - Size * Size] != BlockType.Air {
+					AllowD = 0
+				}
+				if block_y > 0 and Blocks[BlockIndex - Size] != BlockType.Air {
+					AllowF = 0
+				}
+				if block_y < Size - 1 and Blocks[BlockIndex + Size] != BlockType.Air {
+					AllowB = 0
+				}
+				if block_x > 0 and Blocks[BlockIndex - 1] != BlockType.Air {
+					AllowL = 0
+				}
+				if block_x < Size - 1 and Blocks[BlockIndex + 1] != BlockType.Air {
+					AllowR = 0
+				}
+			
+				//Skip if Air
+				if Blocks[BlockIndex] != BlockType.Air {
+					global.BlockTypes[Blocks[BlockIndex]].BuildMesh(BlocksVertex,PosX,PosY,PosZ,AllowF,AllowB,AllowL,AllowR,AllowD,AllowU)
+				}
+			
+				BlockIndex ++
+			}
+		}else{
 		
-		//Push to RENDER
-		array_push(global.ChunksRender,self)
+			StopBlockMesh_Chunk()
+			Builded = true
+			Building= false
+			BlockIndex = 0
+		
+			//Push to RENDER
+			array_push(global.ChunksRender,self)
+		}
+		
 	}
 	
 	Render = function(){
@@ -267,10 +289,16 @@ function ChunkMain(){
 	//Push to memory and build vertices 1 chunk per frame
 	if array_length(global.ChunksBuild) > 0{
 		
-		global.ChunksBuild[0].BruteLoad()
+		if global.ChunksBuild[0].Loaded = false{
+			global.ChunksBuild[0].BruteLoad()
+		}
+		
+		//Build Meshs Per frames
 		global.ChunksBuild[0].BuildMeshs()
 		
-		array_delete(global.ChunksBuild,0,1)
+		if global.ChunksBuild[0].Builded = true{
+			array_delete(global.ChunksBuild,0,1)
+		}
 	}
 }
 
