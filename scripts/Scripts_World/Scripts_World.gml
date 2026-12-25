@@ -19,11 +19,11 @@ function WorldBegin(){
 		global.ChunkSize = 16
 		global.RealChunkSize = 16*16
 		
-		global.RenderDistance = 12
+		global.RenderDistance = 16
 		
 		global.ChunksLoadPerFrame = 1
 		
-		global.BatchLoadSpeed = 1
+		global.BatchLoadSpeed = 4
 
 		vertex_format_begin()
 		vertex_format_add_position_3d()
@@ -44,8 +44,6 @@ function WorldBegin(){
 			global.PermNoise[i] = random_range(0, 32767);
 		}
 		
-		//global.HeightNoise = HeightWorld()
-		
 	#endregion
 	
 	#region Block Information
@@ -54,6 +52,7 @@ function WorldBegin(){
 		global.ChunksRender = []
 		global.Chunks = []
 		global.ChunksLoaded = []
+		global.ChunksHeight = {}
 		global.InChunk = noone
 		
 		enum BlockType {
@@ -71,7 +70,6 @@ function WorldBegin(){
 		global.BlockData[BlockType.Dirt] =  { UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
 		global.BlockData[BlockType.Stone] = { UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
 		global.BlockData[BlockType.Debug] = { UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
-		
 		
 		
 		
@@ -241,12 +239,28 @@ function Chunk(LoadedPosSet = noone) constructor{
 	BruteLoad = function() {
 		Blocks = array_create(Size * Size * Size, BlockType.Air)
 		
+		//Save Z Information
+		var LoadedPos2D =  string(PositionX)+","+string(PositionY)
+		
+		if variable_struct_exists(global.ChunksHeight,LoadedPos2D){
+			//Take if Exists
+			
+			BlocksHeight = variable_struct_get(global.ChunksHeight,LoadedPos2D)
+		}else{
+			
+			for (var block_x = 0; block_x < Size; block_x++) {
+				for (var block_y = 0; block_y < Size; block_y++) {
+					BlocksHeight[block_x,block_y] = GetHeight(self,block_x+(PositionX/16),block_y+(PositionY/16))
+				}
+			}
+			
+			variable_struct_set(global.ChunksHeight, LoadedPos2D, BlocksHeight)
+		}
+		
+		
+		//Normal Load
 		for (var block_x = 0; block_x < Size; block_x++) {
 			for (var block_y = 0; block_y < Size; block_y++) {
-				
-				//Height
-				BlocksHeight[block_x,block_y] = GetHeight(self,block_x+(PositionX/16),block_y+(PositionY/16))
-				
 				//Zpass
 				for (var block_z = 0; block_z < Size; block_z++) {
 					
@@ -329,6 +343,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 				BlockIndex ++
 			}
 			
+			//Load in same frame, current 200fps to 60, still reworking
 			if BlockIndex >= array_length(Blocks){
 				//Same as down below
 				StopBlockMesh_Chunk()
