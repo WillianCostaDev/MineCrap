@@ -15,4 +15,4 @@ Entity_Collision()
 //WolrdQuickRender()
 
 if keyboard_check(vk_enter){WolrdQuickRender()}
-if keyboard_check(vk_space){z += 10}
+if keyboard_check(vk_shift){z += 1}

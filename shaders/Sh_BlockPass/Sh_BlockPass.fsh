@@ -19,9 +19,11 @@ void main()
 	float Alpha = texColor.a * v_vColour.a;
 	
 	//Relevant for Alpha 1 pass and Alpha < 1 pass
-	if (v_vColour.a < 0.99 && AlphaPass == 0.0){discard;}
-	
-	if (v_vColour.a > 0.99 && AlphaPass == 1.0){discard;}
+	vec4 color = v_vColour * texture2D(gm_BaseTexture, v_vTexcoord);
+
+	if (color.a < 0.01) discard; //Dont fuck the Z-Buffer
+	if (AlphaPass < 0.5 && color.a < 0.99) discard;
+	if (AlphaPass > 0.5 && color.a >= 0.99) discard;
 	
     gl_FragColor = vec4(ColorFogged, Alpha);
 }

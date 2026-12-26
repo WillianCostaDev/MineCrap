@@ -87,6 +87,7 @@ function WorldBegin(){
 		enum BlockType {
 			Air,
 			Grass,
+			GrassTail,
 			Dirt,
 			Stone,
 			Water,
@@ -98,13 +99,14 @@ function WorldBegin(){
 
 		global.BlockData = []
 		
-		global.BlockData[BlockType.Grass] = { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Dirt] =  { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Stone] = { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
-		global.BlockData[BlockType.Water] = { BlockFaces: false,Opaque: true,  Alpha:0.8,Solid: false,UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
-		global.BlockData[BlockType.Log] =   { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [7, 0], UvFwd: [6, 0], UvBack: [6, 0], UvR: [6, 0], UvL: [6, 0], UvBottom: [7, 0] }
-		global.BlockData[BlockType.Leaves] ={ BlockFaces: false,Opaque: true,  Alpha: 1, Solid: true, UvTop: [5, 0], UvFwd: [5, 0], UvBack: [5, 0], UvR: [5, 0], UvL: [5, 0], UvBottom: [5, 0] }
-		global.BlockData[BlockType.Debug] = { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
+		global.BlockData[BlockType.Grass] =   { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.GrassTail]={ BlockFaces: false, Crossed: true , Opaque: false, Alpha: 1,  Solid: false,UvTop: [0, 1], UvFwd: [0, 1], UvBack: [0, 1], UvR: [0, 1], UvL: [0, 1], UvBottom: [0, 1] }
+		global.BlockData[BlockType.Dirt] =    { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Stone] =   { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
+		global.BlockData[BlockType.Water] =   { BlockFaces: false, Crossed: false, Opaque: true,  Alpha: 0.8,Solid: false,UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
+		global.BlockData[BlockType.Log] =     { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [7, 0], UvFwd: [6, 0], UvBack: [6, 0], UvR: [6, 0], UvL: [6, 0], UvBottom: [7, 0] }
+		global.BlockData[BlockType.Leaves] =  { BlockFaces: false, Crossed: false, Opaque: true,  Alpha: 1,  Solid: true, UvTop: [5, 0], UvFwd: [5, 0], UvBack: [5, 0], UvR: [5, 0], UvL: [5, 0], UvBottom: [5, 0] }
+		global.BlockData[BlockType.Debug] =   { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
 		
 		global.BlockTypes = array_create(BlockType.Count, noone)
 
@@ -116,6 +118,7 @@ function WorldBegin(){
 			block_type.BlockFaces = block_data.BlockFaces
 			block_type.Opaque = block_data.Opaque
 			block_type.Alpha = block_data.Alpha
+			block_type.Crossed = block_data.Crossed
 
 			block_type.SetFaceUv(
 				block_data.UvFwd,
@@ -217,6 +220,10 @@ function WorldClean(){
 		
 		if BlockType_Set = BlockType.Air and BlockZ < global.SeaLevel{BlockType_Set = BlockType.Water}
 		
+		if BlockZ = round(Zclear)+1 and BlockType_Set = BlockType.Air{
+			BlockType_Set = BlockType.GrassTail
+		}
+		
 		return BlockType_Set
 	}
 	
@@ -253,6 +260,10 @@ function WorldClean(){
 			
 			var BaseHeight = BaseTerrainHeight+(NoisePoint(Xinform,Yinform,64)*BaseTerrainHeight)
 			array_push(SumHeight,BaseHeight)
+			
+			//Minor Varying
+			var BaseHeight1 = (NoisePoint(Xinform,Yinform,16)*2)
+			array_push(SumHeight,BaseHeight1)
 		
 			//Cliffs
 			var CliffMul = BaseHeight/16
@@ -773,6 +784,7 @@ function Block(ReferenceChunk = noone) constructor{
 	
 	Solid = true
 	BlockFaces = true
+	Crossed = false
 	Opaque = true
 	Alpha = 1
 	
@@ -822,181 +834,234 @@ function Block(ReferenceChunk = noone) constructor{
 	AllowD_ = AllowD,
 	AllowU_ = AllowU
 	){
-	
-		#region Y FACE
-			if AllowF_{
+		
+		if !Crossed{ //CUBE
+			#region Y FACE
+				if AllowF_{
 				
-				//FACE Y 0 
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					//FACE Y 0 
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			}
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
+				}
 			
-			if AllowB_{
+				if AllowB_{
 				
-				//FACE Y 16
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					//FACE Y 16
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			}
-		#endregion
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
+				}
+			#endregion
 	
-		#region X FACE
-			if AllowL_{
+			#region X FACE
+				if AllowL_{
 				
-				//FACE X 0 
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					//FACE X 0 
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			}
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
+				}
 			
-			if AllowR_{
+				if AllowR_{
 				
-				//FACE X 16 
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					//FACE X 16 
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 	
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			}
-		#endregion
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
+				}
+			#endregion
 	
-		#region FACE Z
+			#region FACE Z
 			
-			if AllowD_{
+				if AllowD_{
 				
-				//FACE Z 0
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					//FACE Z 0
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-				vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			}
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
+					vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
+				}
 			
-			if AllowU_{
+				if AllowU_{
 				
-				//FACE Z 16
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					//FACE Z 16
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+Size)
-				vertex_colour(VertexBuffer,c_white,Alpha)
+					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+Size)
+					vertex_colour(VertexBuffer,c_white,Alpha)
 		
-				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-				vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+0)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			}
+					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
+					vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+0)
+					vertex_colour(VertexBuffer,c_white,Alpha)
+				}
 	
-		#endregion
+			#endregion
+		}else{//CROSSED	
+			//Face 1
+			vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
+			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+0)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+			
+			vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
+			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+Size)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+	
+			vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
+			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+			
+			vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
+			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+0)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+			
+			vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
+			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+	
+			vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
+			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+Size)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+			
+			//Face 2
+			vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
+			vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+			
+			vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
+			vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+	
+			vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
+			vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+0)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+			
+			vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
+			vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+Size)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+
+			vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
+			vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+
+			vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
+			vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
+			vertex_colour(VertexBuffer,c_white,Alpha)
+
+		}
 	}
 }
