@@ -4,6 +4,14 @@ function gen_id() {
     return counter;
 }
 
+function WolrdQuickRender(){
+	global.RenderDistance = 32
+	
+	global.ChunksLoadPerFrame = 100
+	global.BatchLoadSpeed = 4
+	global.ChunkMaxMS = 160000
+}
+
 function WorldBegin(){
 	//Wolrd Seed
 	randomise()
@@ -221,15 +229,49 @@ function WorldClean(){
 	function HeightPoint(Xinform,Yinform){
 		var SumHeight = []
 		
-		//Terreno
-		var BaseHeight = NoisePoint(Xinform,Yinform,64)*16
-		array_push(SumHeight,BaseHeight)
+		#region Planicies
 		
-		//Cliffs
-		var CliffMul = BaseHeight/16
+			//Plains Mul
+			var RiverMul = clamp(NoisePoint(Xinform,Yinform,32),-1,1)
+			
+			var GeneralCliffSetting = 1
+			
+			//Rivers 
+			var River = 0
+			array_push(SumHeight,River)
+			
+			//Planalto
+			var SmoothCliffHeight = 16
+			var SmoothCliffMul = clamp(NoisePoint(Xinform,Yinform,32)*20,0,1)
+			var SmoothCliff = lerp(SmoothCliffHeight,0,SmoothCliffMul)
 		
-		var SecoHeight = (NoisePoint(Xinform,Yinform,16)*32)*CliffMul
-		array_push(SumHeight,SecoHeight)
+			var SmoothCliffGenerate = SmoothCliff*clamp(NoisePoint(Xinform,Yinform,64)*5,0,1)*GeneralCliffSetting
+		
+			array_push(SumHeight,SmoothCliffGenerate)
+			
+			//Terreno Abrubto
+			var AbrubtCliffHeight = 32
+			var AbrubtCliffMul = clamp(NoisePoint(Xinform,Yinform,32)*20,0,1)
+			var AbrubtCliff = lerp(0,AbrubtCliffHeight,AbrubtCliffMul)
+		
+			var AbrubtCliffGenerate = AbrubtCliff*clamp(NoisePoint(Xinform,Yinform,64),0,1)*GeneralCliffSetting
+		
+			array_push(SumHeight,AbrubtCliffGenerate)
+
+			//Terreno
+			var BaseTerrainHeight = 16
+			
+			var BaseHeight = (NoisePoint(Xinform,Yinform,64)*BaseTerrainHeight)*RiverMul
+			array_push(SumHeight,BaseHeight)
+		
+			//Cliffs
+			var CliffMul = BaseHeight/16
+			
+			var CliffHeight = 32
+		
+			var SecoHeight = ((NoisePoint(Xinform,Yinform,16)*CliffHeight)*CliffMul)*GeneralCliffSetting
+			array_push(SumHeight,SecoHeight)
+		#endregion
 		
 		//
 		var FinalHeight = 0
@@ -683,7 +725,7 @@ function ChunkMain(){
 	
 			if SkipChunk {
 				i++
-				continue
+				continue//Pois ele para né, mas continua as chunks no frame com o i++
 			}
 	
 			if !ChunkNow.Loaded ChunkNow.BruteLoad()

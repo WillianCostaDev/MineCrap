@@ -72,6 +72,7 @@ function ChunkIn(PointX,PointY,PointZ){
 	var ChunkGet = variable_struct_get(global.ChunksLoaded,KeyGet)
 	
 	if !ChunkGet.Loaded return true
+	if ChunkGet.Empty return false
 	
 	//BlockInfo
 	var Collided = false
