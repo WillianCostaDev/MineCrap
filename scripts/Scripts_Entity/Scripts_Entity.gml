@@ -86,8 +86,6 @@ function ChunkIn(PointX,PointY,PointZ){
 		Collided = global.BlockTypes[BlockCurrent].Solid
 	}
 	
-	show_debug_message(Collided)
-	
 	return Collided;
 }
 

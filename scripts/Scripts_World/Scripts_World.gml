@@ -28,7 +28,7 @@ function WorldBegin(){
 		
 		global.ChunksLoadPerFrame = 1
 		
-		global.BatchLoadSpeed = 4
+		global.BatchLoadSpeed = 1
 		global.UnloadPending = false
 
 		vertex_format_begin()
@@ -52,6 +52,17 @@ function WorldBegin(){
 		
 	#endregion
 	
+	#region Render Information
+	
+	global.SkyColor = #9bd6ff
+	global.FogDist = 256*4
+
+	global.Uniform_FogColor = shader_get_uniform(Sh_BlockPass,"FogColor")
+	global.Uniform_FogDist = shader_get_uniform(Sh_BlockPass,"FogDist")
+	global.Uniform_AlphaPass = shader_get_uniform(Sh_BlockPass,"AlphaPass")
+	
+	#endregion
+	
 	#region Block Information
 		
 		global.ChunksBuild = []
@@ -60,6 +71,10 @@ function WorldBegin(){
 		global.ChunksLoaded = {}
 		global.ChunksHeight = {}
 		global.InChunk = noone
+		
+		global.ChunksReady = 0
+		global.ChunksFailedNeighbor = 0
+		global.ChunkMaxMS = 8000
 		
 		enum BlockType {
 			Air,
@@ -75,13 +90,13 @@ function WorldBegin(){
 
 		global.BlockData = []
 		
-		global.BlockData[BlockType.Grass] = { BlockFaces: true, Opaque: false, Solid: true, UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Dirt] =  { BlockFaces: true, Opaque: false, Solid: true, UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Stone] = { BlockFaces: true, Opaque: false, Solid: true, UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
-		global.BlockData[BlockType.Water] = { BlockFaces: false, Opaque: true, Solid: false,UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
-		global.BlockData[BlockType.Log] =   { BlockFaces: true, Opaque: false, Solid: true, UvTop: [7, 0], UvFwd: [6, 0], UvBack: [6, 0], UvR: [6, 0], UvL: [6, 0], UvBottom: [7, 0] }
-		global.BlockData[BlockType.Leaves] ={ BlockFaces: false, Opaque: true, Solid: true, UvTop: [5, 0], UvFwd: [5, 0], UvBack: [5, 0], UvR: [5, 0], UvL: [5, 0], UvBottom: [5, 0] }
-		global.BlockData[BlockType.Debug] = { BlockFaces: true, Opaque: false, Solid: true, UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
+		global.BlockData[BlockType.Grass] = { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Dirt] =  { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Stone] = { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
+		global.BlockData[BlockType.Water] = { BlockFaces: false,Opaque: true,  Alpha:0.8,Solid: false,UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
+		global.BlockData[BlockType.Log] =   { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [7, 0], UvFwd: [6, 0], UvBack: [6, 0], UvR: [6, 0], UvL: [6, 0], UvBottom: [7, 0] }
+		global.BlockData[BlockType.Leaves] ={ BlockFaces: false,Opaque: true,  Alpha: 1, Solid: true, UvTop: [5, 0], UvFwd: [5, 0], UvBack: [5, 0], UvR: [5, 0], UvL: [5, 0], UvBottom: [5, 0] }
+		global.BlockData[BlockType.Debug] = { BlockFaces: true, Opaque: false, Alpha: 1, Solid: true, UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
 		
 		global.BlockTypes = array_create(BlockType.Count, noone)
 
@@ -92,6 +107,7 @@ function WorldBegin(){
 			block_type.Solid = block_data.Solid
 			block_type.BlockFaces = block_data.BlockFaces
 			block_type.Opaque = block_data.Opaque
+			block_type.Alpha = block_data.Alpha
 
 			block_type.SetFaceUv(
 				block_data.UvFwd,
@@ -108,30 +124,63 @@ function WorldBegin(){
 }
 
 function WorldRender(){
-	for(var i = 0; i < array_length(global.ChunksRender);i++){
-		var RenderChunk = true
+	gpu_set_zwriteenable(true)
+	
+	#region Alpha 1 Pass for Vertex Buffer
+		for(var i = 0; i < array_length(global.ChunksRender);i++){
+			var RenderChunk = true
 		
-		var ChunkX = global.ChunksRender[i].PositionX + global.RealChunkSize/2
-		var ChunkY = global.ChunksRender[i].PositionY + global.RealChunkSize/2
-		var ChunkZ = global.ChunksRender[i].PositionZ + global.RealChunkSize/2
+			var ChunkX = global.ChunksRender[i].PositionX + global.RealChunkSize/2
+			var ChunkY = global.ChunksRender[i].PositionY + global.RealChunkSize/2
+			var ChunkZ = global.ChunksRender[i].PositionZ + global.RealChunkSize/2
 		
-		var DirChunk = point_direction(global.camx,global.camy,ChunkX,ChunkY)
-		var DistChunk = point_distance(global.camx,global.camy,ChunkX,ChunkY)
+			var DirChunk = point_direction(global.camx,global.camy,ChunkX,ChunkY)
+			var DistChunk = point_distance(global.camx,global.camy,ChunkX,ChunkY)
 		
-		var ChunkRad = global.RealChunkSize * 0.71
-		var NearRange = global.RealChunkSize * 1.5
+			var ChunkRad = global.RealChunkSize * 0.71
+			var NearRange = global.RealChunkSize * 1.5
 
-		if DistChunk > NearRange {
-			var AngleSee = darcsin(ChunkRad / DistChunk)
-			var AngleLimit = global.cam_fov + AngleSee
+			if DistChunk > NearRange {
+				var AngleSee = darcsin(ChunkRad / DistChunk)
+				var AngleLimit = global.cam_fov + AngleSee
 
-			RenderChunk = abs(angle_difference(DirChunk, global.cam_yaw)) <= AngleLimit
-		}
+				RenderChunk = abs(angle_difference(DirChunk, global.cam_yaw)) <= AngleLimit
+			}
 		
-		if RenderChunk{
-			global.ChunksRender[i].Render()
+			if RenderChunk{
+				global.ChunksRender[i].Render()
+			}
 		}
-	}
+	#endregion
+	
+	#region Alpha < 1 Pass for Vertex Buffer
+		for(var i = 0; i < array_length(global.ChunksRender);i++){
+			var RenderChunk = true
+		
+			var ChunkX = global.ChunksRender[i].PositionX + global.RealChunkSize/2
+			var ChunkY = global.ChunksRender[i].PositionY + global.RealChunkSize/2
+			var ChunkZ = global.ChunksRender[i].PositionZ + global.RealChunkSize/2
+		
+			var DirChunk = point_direction(global.camx,global.camy,ChunkX,ChunkY)
+			var DistChunk = point_distance(global.camx,global.camy,ChunkX,ChunkY)
+		
+			var ChunkRad = global.RealChunkSize * 0.71
+			var NearRange = global.RealChunkSize * 1.5
+
+			if DistChunk > NearRange {
+				var AngleSee = darcsin(ChunkRad / DistChunk)
+				var AngleLimit = global.cam_fov + AngleSee
+
+				RenderChunk = abs(angle_difference(DirChunk, global.cam_yaw)) <= AngleLimit
+			}
+		
+			if RenderChunk{
+				global.ChunksRender[i].Render(1)
+			}
+		}
+	#endregion
+	
+	gpu_set_zwriteenable(false)
 }
 
 function WorldClean(){
@@ -274,7 +323,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 			variable_struct_set(global.ChunksHeight, LoadedPos2D, BlocksHeight)
 		}
 		
-		
+		var JustAir = true
 		
 		//Normal Load
 		var ChunkBlockX = PositionX/global.BlockSize
@@ -290,11 +339,17 @@ function Chunk(LoadedPosSet = noone) constructor{
 					var type_current = GetBlockWorld(self, ChunkBlockX+block_x, ChunkBlockY+block_y, ChunkBlockZ+block_z, Zclear)
 			
 					Blocks[block_index(block_x, block_y, block_z)] = type_current
+					
+					//
+					if type_current != BlockType.Air{
+						JustAir = false
+					}
 				}
 			}
 		}
 		
 		Loaded = true
+		Empty = JustAir
 	}
 	
 	Unload = function(){
@@ -444,9 +499,28 @@ function Chunk(LoadedPosSet = noone) constructor{
 		
 	}
 	
-	Render = function(){
+	Render = function(AlphaPass = false){
 		if Builded and BlocksVertex != noone{
-			vertex_submit(BlocksVertex,pr_trianglelist,global.AtlasTexture)
+			
+			shader_set(Sh_BlockPass)
+
+			shader_set_uniform_f(global.Uniform_FogColor, 
+			colour_get_red(global.SkyColor)/255, 
+			colour_get_green(global.SkyColor)/255, 
+			colour_get_blue(global.SkyColor)/255)
+
+			shader_set_uniform_f(global.Uniform_FogDist,0,global.FogDist)
+			
+			if AlphaPass = false{
+				//Actual Submit (Normal Submit for Alpha 1 Blocks)
+				shader_set_uniform_f(global.Uniform_AlphaPass,0)
+				vertex_submit(BlocksVertex,pr_trianglelist,global.AtlasTexture)
+			}else{
+				shader_set_uniform_f(global.Uniform_AlphaPass,1)
+				vertex_submit(BlocksVertex,pr_trianglelist,global.AtlasTexture)
+			}
+			
+			shader_reset()
 		}
 	}
 	
@@ -505,6 +579,7 @@ function ChunkMain(){
 	}
 	
 	if NeedUpdate{
+		
 		for(var xrender = -RenderDistance; xrender <= RenderDistance; xrender++){	
 			for(var yrender = -RenderDistance; yrender <= RenderDistance; yrender++){
 				for(var zrender = -RenderDistanceVetical; zrender <= RenderDistanceVetical; zrender++){
@@ -564,7 +639,8 @@ function ChunkMain(){
 					}
 				}
 			}
-		}
+		}  
+		
 		//Render Near Chunks
 		if ChunkAdded {
 			var CenterOffset = global.RealChunkSize / 2
@@ -583,56 +659,44 @@ function ChunkMain(){
 	
 	//Push to memory and build vertices 1 chunk per frame
 	if array_length(global.ChunksBuild) > 0{
+		var start_time = get_timer()
 		
 		var skipChunkOffset = 0
 		
-		for(var i = skipChunkOffset; i < global.ChunksLoadPerFrame+skipChunkOffset; i++){
-			
-			//If i is outside range, break
-			if i > array_length(global.ChunksBuild)-1{
-				break;
-			}
-			
-			//Load view Chunks First
+		var i = 0
+		
+		while i < array_length(global.ChunksBuild) and get_timer() - start_time < global.ChunkMaxMS {
+			var ChunkNow = global.ChunksBuild[i]
+	
+			//View check
 			var SkipChunk = false
-			
-			var ChunkX = global.ChunksBuild[i].PositionX + global.RealChunkSize/2
-			var ChunkY = global.ChunksBuild[i].PositionY + global.RealChunkSize/2
-			var ChunkZ = global.ChunksBuild[i].PositionZ + global.RealChunkSize/2
-		
-			var DirChunk = point_direction(global.camx,global.camy,ChunkX,ChunkY)
+			var ChunkX = ChunkNow.PositionX + global.RealChunkSize/2
+			var ChunkY = ChunkNow.PositionY + global.RealChunkSize/2
 			var DistChunk = point_distance(global.camx,global.camy,ChunkX,ChunkY)
-		
-			var ChunkRad = global.RealChunkSize * 0.71
-			var NearRange = global.RealChunkSize * 1.5
 
-			if DistChunk > NearRange {
-				var AngleSee = darcsin(ChunkRad / DistChunk)
-				var AngleLimit = global.cam_fov + AngleSee
+			if DistChunk > global.RealChunkSize*1.5 {
+				var DirChunk = point_direction(global.camx,global.camy,ChunkX,ChunkY)
+				var AngleLimit = global.cam_fov + darcsin(global.RealChunkSize*0.71 / DistChunk)
 
 				SkipChunk = abs(angle_difference(DirChunk, global.cam_yaw)) >= AngleLimit
 			}
-		
-			if !SkipChunk{
-			
-				//Actual Loader
-				if global.ChunksBuild[i].Loaded = false{
-					global.ChunksBuild[i].BruteLoad()
-				}
-		
-				//Build Meshs Per frames
-				var ChunkNow = global.ChunksBuild[i]
-
-				if ChunkNow.Empty or ChunkNow.PrepareNeighbors() {
-					ChunkNow.BuildMeshs()
 	
-					if ChunkNow.Builded {
-						array_delete(global.ChunksBuild,i,1)
-						if ChunkNow.Empty i--
-					}
+			if SkipChunk {
+				i++
+				continue
+			}
+	
+			if !ChunkNow.Loaded ChunkNow.BruteLoad()
+
+			if ChunkNow.Empty or ChunkNow.PrepareNeighbors() {
+				ChunkNow.BuildMeshs()
+
+				if ChunkNow.Builded {
+					array_delete(global.ChunksBuild,i,1)
+					if !ChunkNow.Empty global.ChunksReady ++
 				}
-			}else{
-				skipChunkOffset ++
+			} else {
+				global.ChunksFailedNeighbor ++
 			}
 		}
 	}
@@ -664,14 +728,10 @@ function ChunkMain(){
 	}
 }
 
+
 function WolrdMain(){
 	global.CurrentTime += 1/60
 	
-	if global.CurrentTime < 5{
-		global.BatchLoadSpeed = 4
-	}else{
-		global.BatchLoadSpeed = 4
-	}
 }
 
 function Block(ReferenceChunk = noone) constructor{
@@ -682,6 +742,7 @@ function Block(ReferenceChunk = noone) constructor{
 	Solid = true
 	BlockFaces = true
 	Opaque = true
+	Alpha = 1
 	
 	Size = global.BlockSize/sprite_get_width(spr_block_atlas)
 	
@@ -736,27 +797,27 @@ function Block(ReferenceChunk = noone) constructor{
 				//FACE Y 0 
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			}
 			
 			if AllowB_{
@@ -764,27 +825,27 @@ function Block(ReferenceChunk = noone) constructor{
 				//FACE Y 16
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			}
 		#endregion
 	
@@ -794,27 +855,27 @@ function Block(ReferenceChunk = noone) constructor{
 				//FACE X 0 
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			}
 			
 			if AllowR_{
@@ -822,27 +883,27 @@ function Block(ReferenceChunk = noone) constructor{
 				//FACE X 16 
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 	
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			}
 		#endregion
 	
@@ -853,27 +914,27 @@ function Block(ReferenceChunk = noone) constructor{
 				//FACE Z 0
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
 				vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			}
 			
 			if AllowU_{
@@ -881,27 +942,27 @@ function Block(ReferenceChunk = noone) constructor{
 				//FACE Z 16
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+Size)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 		
 				vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
 				vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+0)
-				vertex_colour(VertexBuffer,c_white,1)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			}
 	
 		#endregion

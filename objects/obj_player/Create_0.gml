@@ -49,8 +49,8 @@ grounded = true
 running = false
 
 //Speeds
-walk_speed = 1.25
-run_speed = 2.1
+walk_speed = 1.1
+run_speed = 2
 jump = 2.85
 
 current_speed = walk_speed

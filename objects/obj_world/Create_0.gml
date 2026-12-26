@@ -7,12 +7,6 @@ array_push(global.Entity_type,obj_player)
 
 #region World
 
-global.SkyColor = #9bd6ff
-global.FogDist = 256*4
-
-global.u_fog_color = shader_get_uniform(Sh_BlockPass,"u_fog_color")
-global.u_fog_distance = shader_get_uniform(Sh_BlockPass,"u_fog_distance")
-
 WorldBegin()
 
 #endregion
