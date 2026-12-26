@@ -197,6 +197,8 @@ function Chunk(LoadedPosSet = noone) constructor{
 	PositionY = 0
 	PositionZ = 0
 	
+	SortDist = 0
+	
 	LoadedPos = LoadedPosSet
 	variable_struct_set(global.ChunksLoaded, LoadedPosSet, LoadedPos)
 	
@@ -488,12 +490,16 @@ function ChunkMain(){
 		}
 		//Render Near Chunks
 		if ChunkAdded {
+			var CenterOffset = global.RealChunkSize / 2
+	
+			for (var i = 0; i < array_length(global.ChunksBuild); i++) {
+				var Current = global.ChunksBuild[i]
+		
+				Current.SortDist = point_distance_3d(global.camx, global.camy, global.camz, Current.PositionX + CenterOffset, Current.PositionY + CenterOffset, Current.PositionZ + CenterOffset)
+			}
+	
 			array_sort(global.ChunksBuild, function(Chunk1, Chunk2) {
-				var CenterOffset = global.RealChunkSize / 2
-				var CloseDist = point_distance_3d(global.camx, global.camy, global.camz, Chunk1.PositionX + CenterOffset, Chunk1.PositionY + CenterOffset, Chunk1.PositionZ + CenterOffset)
-				var FarDist = point_distance_3d(global.camx, global.camy, global.camz, Chunk2.PositionX + CenterOffset, Chunk2.PositionY + CenterOffset, Chunk2.PositionZ + CenterOffset)
-
-				return CloseDist - FarDist
+				return Chunk1.SortDist - Chunk2.SortDist
 			})
 		}
 	}
@@ -561,7 +567,7 @@ function ChunkMain(){
 			var CenterYChunk = global.Chunks[i].PositionY + global.RealChunkSize/2
 			var CenterZChunk = global.Chunks[i].PositionZ + global.RealChunkSize
 		
-			if point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) > (global.RenderDistance*global.RealChunkSize){
+			if point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) > (global.RenderDistance*global.RealChunkSize)/2{
 				global.Chunks[i].Unload()
 				array_delete(global.Chunks,i,1)
 			
