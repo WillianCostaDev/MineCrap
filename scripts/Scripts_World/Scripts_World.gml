@@ -5,11 +5,11 @@ function gen_id() {
 }
 
 function WolrdQuickRender(){
-	global.RenderDistance = 32
+	global.RenderDistance = 24
 	
 	global.ChunksLoadPerFrame = 100
 	global.BatchLoadSpeed = 4
-	global.ChunkMaxMS = 160000
+	global.ChunkMaxMS = 80000
 }
 
 function WorldBegin(){
@@ -232,16 +232,15 @@ function WorldClean(){
 		#region Planicies
 		
 			//Plains Mul
-			var RiverMul = clamp(NoisePoint(Xinform,Yinform,32),-1,1)
-			
-			var GeneralCliffSetting = 1
+			var GeneralCliffSetting = clamp(NoisePoint(Xinform,Yinform,64)+0.5,0,1)
 			
 			//Rivers 
-			var River = 0
+			var GenerateRiver = clamp(NoisePoint(Xinform,Yinform,32),0,1) * -32
+			var River = (1-GeneralCliffSetting)*GenerateRiver
 			array_push(SumHeight,River)
 			
 			//Planalto
-			var SmoothCliffHeight = 16
+			var SmoothCliffHeight = 12
 			var SmoothCliffMul = clamp(NoisePoint(Xinform,Yinform,32)*20,0,1)
 			var SmoothCliff = lerp(SmoothCliffHeight,0,SmoothCliffMul)
 		
@@ -249,28 +248,19 @@ function WorldClean(){
 		
 			array_push(SumHeight,SmoothCliffGenerate)
 			
-			//Terreno Abrubto
-			var AbrubtCliffHeight = 32
-			var AbrubtCliffMul = clamp(NoisePoint(Xinform,Yinform,32)*20,0,1)
-			var AbrubtCliff = lerp(0,AbrubtCliffHeight,AbrubtCliffMul)
-		
-			var AbrubtCliffGenerate = AbrubtCliff*clamp(NoisePoint(Xinform,Yinform,64),0,1)*GeneralCliffSetting
-		
-			array_push(SumHeight,AbrubtCliffGenerate)
-
 			//Terreno
-			var BaseTerrainHeight = 16
+			var BaseTerrainHeight = 2
 			
-			var BaseHeight = (NoisePoint(Xinform,Yinform,64)*BaseTerrainHeight)*RiverMul
+			var BaseHeight = BaseTerrainHeight+(NoisePoint(Xinform,Yinform,64)*BaseTerrainHeight)
 			array_push(SumHeight,BaseHeight)
 		
 			//Cliffs
 			var CliffMul = BaseHeight/16
-			
 			var CliffHeight = 32
 		
 			var SecoHeight = ((NoisePoint(Xinform,Yinform,16)*CliffHeight)*CliffMul)*GeneralCliffSetting
 			array_push(SumHeight,SecoHeight)
+			
 		#endregion
 		
 		//
