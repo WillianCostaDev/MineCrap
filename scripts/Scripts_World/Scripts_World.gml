@@ -14,7 +14,11 @@ function WorldBegin(){
 		global.AtlasTexture = sprite_get_texture(spr_block_atlas,0)
 		
 		global.WolrdHeight = 16
-
+		
+		//Can Be Changed
+		global.MaxBlockZ = 176
+		global.MinBlockZ = 80
+		
 		global.BlockSize = 16
 		global.ChunkSize = 16
 		global.RealChunkSize = 16*16
@@ -24,6 +28,7 @@ function WorldBegin(){
 		global.ChunksLoadPerFrame = 1
 		
 		global.BatchLoadSpeed = 4
+		global.UnloadPending = false
 
 		vertex_format_begin()
 		vertex_format_add_position_3d()
@@ -51,7 +56,7 @@ function WorldBegin(){
 		global.ChunksBuild = []
 		global.ChunksRender = []
 		global.Chunks = []
-		global.ChunksLoaded = []
+		global.ChunksLoaded = {}
 		global.ChunksHeight = {}
 		global.InChunk = noone
 		
@@ -70,8 +75,6 @@ function WorldBegin(){
 		global.BlockData[BlockType.Dirt] =  { UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
 		global.BlockData[BlockType.Stone] = { UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
 		global.BlockData[BlockType.Debug] = { UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
-		
-		
 		
 		global.BlockTypes = array_create(BlockType.Count, noone)
 
@@ -130,24 +133,9 @@ function WorldClean(){
 
 #region Blocks and Height with Noise
 
-	function GetBlockWorld(ChunkReference, Xreal, Yreal ,Zreal){
-	
+	function GetBlockWorld(ChunkReference, BlockX, BlockY, BlockZ, Zclear){
 		var BlockType_Set = BlockType.Stone
-	
-		var BlockX = Xreal/global.BlockSize
-		var BlockY = Yreal/global.BlockSize
-		var BlockZ = Zreal/global.BlockSize
-	
-		//Sum
-		var AcessBlockX = -(ChunkReference.PositionX/global.BlockSize)+(BlockX)
-		var AcessBlockY = -(ChunkReference.PositionY/global.BlockSize)+(BlockY)
-		
-		//CURRENT HEIGHT
-		var Height = ChunkReference.BlocksHeight[AcessBlockX,AcessBlockY]
-	
 		var DirtZ = 6
-	
-		var Zclear = 128 + Height
 	
 		if BlockZ > Zclear{
 			BlockType_Set = BlockType.Air
@@ -163,11 +151,8 @@ function WorldClean(){
 	}
 	
 	function GetHeight(ChunkReference,Xinform,Yinform){
-		var HeightInform = 0
 		
-		HeightInform = HeightPoint(Xinform,Yinform)
-		
-		return HeightInform;
+		return HeightPoint(Xinform,Yinform);
 	}
 	
 	
@@ -183,8 +168,6 @@ function WorldClean(){
 		
 		var SecoHeight = (NoisePoint(Xinform,Yinform,16)*32)*CliffMul
 		array_push(SumHeight,SecoHeight)
-		
-		
 		
 		//
 		var FinalHeight = 0
@@ -215,7 +198,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 	PositionZ = 0
 	
 	LoadedPos = LoadedPosSet
-	array_push(global.ChunksLoaded,LoadedPosSet)
+	variable_struct_set(global.ChunksLoaded, LoadedPosSet, LoadedPos)
 	
 	BlockIndex = 0
 	BatchSize = 1024*global.BatchLoadSpeed
@@ -225,6 +208,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 	Loaded = false
 	Builded = false
 	Building = false
+	Empty = false
 	
 	StartBlockMesh_Chunk = function(){
 		BlocksVertex = vertex_create_buffer()
@@ -237,7 +221,23 @@ function Chunk(LoadedPosSet = noone) constructor{
 	}
 	
 	BruteLoad = function() {
-		Blocks = array_create(Size * Size * Size, BlockType.Air)
+		for (var i = 0; i < Size; i++) {
+			BlocksX[i] = PositionX + i*global.BlockSize
+			BlocksY[i] = PositionY + i*global.BlockSize
+			BlocksZ[i] = PositionZ + i*global.BlockSize
+		}
+		
+		//If just Air or UnderGround Skip
+		var PlayerNear = global.camz < global.MinBlockZ*global.BlockSize or global.camz > global.MaxBlockZ*global.BlockSize
+		
+		if PositionZ < global.MinBlockZ*global.BlockSize or PositionZ > global.MaxBlockZ*global.BlockSize {
+			if !PlayerNear{
+				Loaded = true
+				Empty = true
+				exit;
+			}
+		}
+		
 		
 		//Save Z Information
 		var LoadedPos2D =  string(PositionX)+","+string(PositionY)
@@ -258,30 +258,30 @@ function Chunk(LoadedPosSet = noone) constructor{
 		}
 		
 		
+		
+		//Normal Load
+		var ChunkBlockX = PositionX/global.BlockSize
+		var ChunkBlockY = PositionY/global.BlockSize
+		var ChunkBlockZ = PositionZ/global.BlockSize
+
 		//Normal Load
 		for (var block_x = 0; block_x < Size; block_x++) {
 			for (var block_y = 0; block_y < Size; block_y++) {
-				//Zpass
+				var Zclear = 128 + BlocksHeight[block_x,block_y]
+		
 				for (var block_z = 0; block_z < Size; block_z++) {
-					
-					//Passar pela função de bioma e perlin, mas boa!
-					
-					var type_current = GetBlockWorld(self, PositionX+	block_x*global.BlockSize,PositionY+	block_y*global.BlockSize, PositionZ+	block_z*global.BlockSize)
-					
+					var type_current = GetBlockWorld(self, ChunkBlockX+block_x, ChunkBlockY+block_y, ChunkBlockZ+block_z, Zclear)
+			
 					Blocks[block_index(block_x, block_y, block_z)] = type_current
-					
-					BlocksZ[block_z] =  PositionZ+	block_z*global.BlockSize
 				}
-				BlocksY[block_y] =  PositionY+	block_y*global.BlockSize
 			}
-			BlocksX[block_x] =  PositionX+	block_x*global.BlockSize
 		}
 		
 		Loaded = true
 	}
 	
 	Unload = function(){
-		show_debug_message("Chunk "+string(Id)+" Left Memory")
+		//show_debug_message("Chunk "+string(Id)+" Left Memory")
 		
 		var RenderIndex = array_get_index(global.ChunksRender, self)
 		if RenderIndex >= 0 array_delete(global.ChunksRender, RenderIndex, 1)
@@ -289,13 +289,21 @@ function Chunk(LoadedPosSet = noone) constructor{
 		var BuildIndex = array_get_index(global.ChunksBuild, self)
 		if BuildIndex >= 0 array_delete(global.ChunksBuild, BuildIndex, 1)
 		
-		var LoadedIndex = array_get_index(global.ChunksLoaded, LoadedPos)
-		if LoadedIndex >= 0 array_delete(global.ChunksLoaded, LoadedIndex, 1)
+		variable_struct_remove(global.ChunksLoaded,LoadedPos)
 
 		ChunkClear()
 	}
 	
-	BuildMeshs = function(){
+	BuildMeshs = function(){	
+		//No Info
+		if Empty{
+			Builded = true
+			Building= false
+			BlockIndex = 0
+			exit;
+		}
+		
+		//Normal
 		if Building = false{
 			StartBlockMesh_Chunk()
 			
@@ -304,39 +312,40 @@ function Chunk(LoadedPosSet = noone) constructor{
 		
 		if BlockIndex < array_length(Blocks){
 			repeat(BatchSize){
-			
-				//Convert I to 3 Cords
-				var block_x = BlockIndex mod Size
-				var block_y = (BlockIndex div Size) mod Size
-				var block_z = BlockIndex div (Size * Size)
-			
-				var PosX = BlocksX[block_x]
-				var PosY = BlocksY[block_y]
-				var PosZ = BlocksZ[block_z]
-			
-				var AllowF = 1
-				var AllowB = 1
-				var AllowR = 1
-				var AllowL = 1
-				var AllowD = 1
-				var AllowU = 1
-			
-				//Ignore Faces not Visible
-				if block_z < Size - 1 and Blocks[BlockIndex + Size * Size] != BlockType.Air {
-					AllowU = 0}
-				if block_z > 0 and Blocks[BlockIndex - Size * Size] != BlockType.Air {
-					AllowD = 0}
-				if block_y > 0 and Blocks[BlockIndex - Size] != BlockType.Air {
-					AllowF = 0}
-				if block_y < Size - 1 and Blocks[BlockIndex + Size] != BlockType.Air {
-					AllowB = 0}
-				if block_x > 0 and Blocks[BlockIndex - 1] != BlockType.Air {
-					AllowL = 0}
-				if block_x < Size - 1 and Blocks[BlockIndex + 1] != BlockType.Air {
-					AllowR = 0}
-			
-				//Skip if Air
+				
 				if Blocks[BlockIndex] != BlockType.Air {
+				
+					//Convert I to 3 Cords
+					var block_x = BlockIndex mod Size
+					var block_y = (BlockIndex div Size) mod Size
+					var block_z = BlockIndex div (Size * Size)
+			
+					var PosX = BlocksX[block_x]
+					var PosY = BlocksY[block_y]
+					var PosZ = BlocksZ[block_z]
+			
+					var AllowF = 1
+					var AllowB = 1
+					var AllowR = 1
+					var AllowL = 1
+					var AllowD = 1
+					var AllowU = 1
+			
+					//Ignore Faces not Visible
+					if block_z < Size - 1 and Blocks[BlockIndex + Size * Size] != BlockType.Air {
+						AllowU = 0}
+					if block_z > 0 and Blocks[BlockIndex - Size * Size] != BlockType.Air {
+						AllowD = 0}
+					if block_y > 0 and Blocks[BlockIndex - Size] != BlockType.Air {
+						AllowF = 0}
+					if block_y < Size - 1 and Blocks[BlockIndex + Size] != BlockType.Air {
+						AllowB = 0}
+					if block_x > 0 and Blocks[BlockIndex - 1] != BlockType.Air {
+						AllowL = 0}
+					if block_x < Size - 1 and Blocks[BlockIndex + 1] != BlockType.Air {
+						AllowR = 0}
+			
+					//Skip if Air
 					global.BlockTypes[Blocks[BlockIndex]].BuildMesh(BlocksVertex,PosX,PosY,PosZ,AllowF,AllowB,AllowL,AllowR,AllowD,AllowU)
 				}
 			
@@ -444,7 +453,8 @@ function ChunkMain(){
 					if ZWorldChunk < 0 or ZWorldChunk > global.WolrdHeight*global.RealChunkSize{
 						InWolrdVerticalBounds = false
 					}
-
+					
+					//
 					var CenterXChunk = XWorldChunk + global.RealChunkSize/2
 					var CenterYChunk = YWorldChunk + global.RealChunkSize/2
 					var CenterZChunk = ZWorldChunk + global.RealChunkSize/2
@@ -456,7 +466,7 @@ function ChunkMain(){
 					//X y e z por virgulas
 					var LoadedPosgGet = string(XWorldChunk)+","+string(YWorldChunk)+","+string(ZWorldChunk)
 				
-					if array_contains(global.ChunksLoaded,LoadedPosgGet){MatchChunk = true}
+					if variable_struct_exists(global.ChunksLoaded,LoadedPosgGet){MatchChunk = true}
 		
 					//Allow Render
 	
@@ -540,16 +550,28 @@ function ChunkMain(){
 	}
 	
 	//Unload
-	for (var i = array_length(global.Chunks) - 1; i >= 0; i--) {
-		var CenterXChunk = global.Chunks[i].PositionX + global.RealChunkSize/2
-		var CenterYChunk = global.Chunks[i].PositionY + global.RealChunkSize/2
-		var CenterZChunk = global.Chunks[i].PositionZ + global.RealChunkSize
+	if NeedUpdate or global.UnloadPending{
+		var MaxUnload = 8
+		var Removed = 0
+	
+		global.UnloadPending = false
+	
+		for (var i = array_length(global.Chunks) - 1; i >= 0; i--) {
+			var CenterXChunk = global.Chunks[i].PositionX + global.RealChunkSize/2
+			var CenterYChunk = global.Chunks[i].PositionY + global.RealChunkSize/2
+			var CenterZChunk = global.Chunks[i].PositionZ + global.RealChunkSize
 		
-		if point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) > (global.RenderDistance*global.RealChunkSize){
+			if point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) > (global.RenderDistance*global.RealChunkSize){
+				global.Chunks[i].Unload()
+				array_delete(global.Chunks,i,1)
 			
-			global.Chunks[i].Unload()
+				Removed ++
 			
-			array_delete(global.Chunks,i,1)
+				if Removed >= MaxUnload{
+					global.UnloadPending = true
+					break
+				}
+			}
 		}
 	}
 }
@@ -560,7 +582,7 @@ function WolrdMain(){
 	if global.CurrentTime < 5{
 		global.BatchLoadSpeed = 4
 	}else{
-		global.BatchLoadSpeed = 4
+		global.BatchLoadSpeed = 2
 	}
 }
 
