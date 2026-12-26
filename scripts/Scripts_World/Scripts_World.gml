@@ -18,6 +18,7 @@ function WorldBegin(){
 		//Can Be Changed
 		global.MaxBlockZ = 176
 		global.MinBlockZ = 80
+		global.SeaLevel = 128
 		
 		global.BlockSize = 16
 		global.ChunkSize = 16
@@ -65,16 +66,22 @@ function WorldBegin(){
 			Grass,
 			Dirt,
 			Stone,
+			Water,
+			Log,
+			Leaves,
 			Debug,
 			Count
 		}
 
 		global.BlockData = []
 		
-		global.BlockData[BlockType.Grass] = { Solid: true, UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Dirt] =  { Solid: true, UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Stone] = { Solid: true, UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
-		global.BlockData[BlockType.Debug] = { Solid: true, UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
+		global.BlockData[BlockType.Grass] = { BlockFaces: true, Opaque: false, Solid: true, UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Dirt] =  { BlockFaces: true, Opaque: false, Solid: true, UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Stone] = { BlockFaces: true, Opaque: false, Solid: true, UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
+		global.BlockData[BlockType.Water] = { BlockFaces: false, Opaque: true, Solid: false,UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
+		global.BlockData[BlockType.Log] =   { BlockFaces: true, Opaque: false, Solid: true, UvTop: [7, 0], UvFwd: [6, 0], UvBack: [6, 0], UvR: [6, 0], UvL: [6, 0], UvBottom: [7, 0] }
+		global.BlockData[BlockType.Leaves] ={ BlockFaces: false, Opaque: true, Solid: true, UvTop: [5, 0], UvFwd: [5, 0], UvBack: [5, 0], UvR: [5, 0], UvL: [5, 0], UvBottom: [5, 0] }
+		global.BlockData[BlockType.Debug] = { BlockFaces: true, Opaque: false, Solid: true, UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
 		
 		global.BlockTypes = array_create(BlockType.Count, noone)
 
@@ -83,6 +90,8 @@ function WorldBegin(){
 			var block_type = new Block()
 			
 			block_type.Solid = block_data.Solid
+			block_type.BlockFaces = block_data.BlockFaces
+			block_type.Opaque = block_data.Opaque
 
 			block_type.SetFaceUv(
 				block_data.UvFwd,
@@ -148,7 +157,9 @@ function WorldClean(){
 		if BlockZ = round(Zclear){
 			BlockType_Set = BlockType.Grass
 		}
-	
+		
+		if BlockType_Set = BlockType.Air and BlockZ < global.SeaLevel{BlockType_Set = BlockType.Water}
+		
 		return BlockType_Set
 	}
 	
@@ -200,6 +211,8 @@ function Chunk(LoadedPosSet = noone) constructor{
 	PositionZ = 0
 	
 	SortDist = 0
+	Queued = false
+	Neighbors = []
 	
 	LoadedPos = LoadedPosSet
 	variable_struct_set(global.ChunksLoaded, LoadedPosSet, self)
@@ -298,6 +311,49 @@ function Chunk(LoadedPosSet = noone) constructor{
 		ChunkClear()
 	}
 	
+	//Mesh Stuff
+	static hides_face = function(Neighbor, Current) {
+		if Neighbor == BlockType.Air return false
+	
+		return Neighbor == Current or global.BlockTypes[Neighbor].BlockFaces
+	}
+	static hides_border = function(NeighborChunk, Index, Current) {
+		if NeighborChunk.Empty return NeighborChunk.PositionZ < global.MinBlockZ*global.BlockSize
+	
+		return hides_face(NeighborChunk.Blocks[Index], Current)
+	}
+	
+	PrepareNeighbors = function() {
+		static Offsets = [[0,-1,0], [0,1,0], [-1,0,0], [1,0,0], [0,0,1], [0,0,-1]]
+	
+		for (var i = 0; i < 6; i++) {
+			var NX = PositionX + Offsets[i][0]*SizeReal
+			var NY = PositionY + Offsets[i][1]*SizeReal
+			var NZ = PositionZ + Offsets[i][2]*SizeReal
+			var Key = string(NX)+","+string(NY)+","+string(NZ)
+			var Neighbor
+		
+			if variable_struct_exists(global.ChunksLoaded, Key) {
+				Neighbor = variable_struct_get(global.ChunksLoaded, Key)
+			} else {
+				Neighbor = new Chunk(Key)
+				Neighbor.PositionX = NX
+				Neighbor.PositionY = NY
+				Neighbor.PositionZ = NZ
+				array_push(global.Chunks, Neighbor)
+			}
+		
+			if !Neighbor.Loaded {
+				Neighbor.BruteLoad()
+				if !Neighbor.Empty return false
+			}
+		
+			Neighbors[i] = Neighbor
+		}
+	
+		return true
+	}
+	
 	BuildMeshs = function(){	
 		//No Info
 		if Empty{
@@ -336,22 +392,26 @@ function Chunk(LoadedPosSet = noone) constructor{
 					var AllowU = 1
 			
 					//Ignore Faces not Visible
-					if block_y > 0 and Blocks[BlockIndex - Size] != BlockType.Air {
-						AllowF = 0}
-					if block_y < Size - 1 and Blocks[BlockIndex + Size] != BlockType.Air {
-						AllowB = 0}
-					if block_x > 0 and Blocks[BlockIndex - 1] != BlockType.Air {
-						AllowL = 0}
-					if block_x < Size - 1 and Blocks[BlockIndex + 1] != BlockType.Air {
-						AllowR = 0}
-						
-					//Hidden Faces
-					var SolidAbove
-					if block_z < Size - 1 SolidAbove = Blocks[BlockIndex + Size * Size] != BlockType.Air
-					else SolidAbove = PosZ/global.BlockSize + 1 <= round(128 + BlocksHeight[block_x,block_y])
+					var Current = Blocks[BlockIndex]
+					var Last = Size - 1
 
-					if SolidAbove AllowU = 0
-					if block_z == 0 or Blocks[BlockIndex - Size * Size] != BlockType.Air AllowD = 0
+					if block_y > 0 { if hides_face(Blocks[BlockIndex - Size], Current) AllowF = 0 }
+					else if hides_border(Neighbors[0], BlockIndex + Last*Size, Current) AllowF = 0
+
+					if block_y < Last { if hides_face(Blocks[BlockIndex + Size], Current) AllowB = 0 }
+					else if hides_border(Neighbors[1], BlockIndex - Last*Size, Current) AllowB = 0
+
+					if block_x > 0 { if hides_face(Blocks[BlockIndex - 1], Current) AllowL = 0 }
+					else if hides_border(Neighbors[2], BlockIndex + Last, Current) AllowL = 0
+
+					if block_x < Last { if hides_face(Blocks[BlockIndex + 1], Current) AllowR = 0 }
+					else if hides_border(Neighbors[3], BlockIndex - Last, Current) AllowR = 0
+
+					if block_z < Last { if hides_face(Blocks[BlockIndex + Size*Size], Current) AllowU = 0 }
+					else if hides_border(Neighbors[4], BlockIndex - Last*Size*Size, Current) AllowU = 0
+
+					if block_z > 0 { if hides_face(Blocks[BlockIndex - Size*Size], Current) AllowD = 0 }
+					else if hides_border(Neighbors[5], BlockIndex + Last*Size*Size, Current) AllowD = 0
 			
 					//Skip if Air
 					global.BlockTypes[Blocks[BlockIndex]].BuildMesh(BlocksVertex,PosX,PosY,PosZ,AllowF,AllowB,AllowL,AllowR,AllowD,AllowU)
@@ -399,6 +459,8 @@ function Chunk(LoadedPosSet = noone) constructor{
 	}
 	
 	StopBlockMesh_Chunk = function(){
+		
+		Neighbors = []
 		
 		if vertex_get_number(BlocksVertex) = 0{
 			//Se Vazio
@@ -478,19 +540,27 @@ function ChunkMain(){
 		
 					//Allow Render
 	
-					if !MatchChunk and InWolrdVerticalBounds
+					var Key = string(XWorldChunk)+","+string(YWorldChunk)+","+string(ZWorldChunk)
+
+					if InWolrdVerticalBounds
 					and point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) <= (global.RenderDistance*global.RealChunkSize)/2 {
-						//Load
-						var ChunkLoad = new Chunk(LoadedPosgGet)
-						ChunkLoad.PositionX = XWorldChunk
-						ChunkLoad.PositionY = YWorldChunk
-						ChunkLoad.PositionZ = ZWorldChunk
-					
-						//Load Chunks
-						array_push(global.Chunks,ChunkLoad)
-						array_push(global.ChunksBuild,ChunkLoad)
-				
-						ChunkAdded = true
+						var ChunkLoad
+	
+						if variable_struct_exists(global.ChunksLoaded, Key) {
+							ChunkLoad = variable_struct_get(global.ChunksLoaded, Key)
+						} else {
+							ChunkLoad = new Chunk(Key)
+							ChunkLoad.PositionX = XWorldChunk
+							ChunkLoad.PositionY = YWorldChunk
+							ChunkLoad.PositionZ = ZWorldChunk
+							array_push(global.Chunks, ChunkLoad)
+						}
+	
+						if !ChunkLoad.Queued {
+							ChunkLoad.Queued = true
+							array_push(global.ChunksBuild, ChunkLoad)
+							ChunkAdded = true
+						}
 					}
 				}
 			}
@@ -551,12 +621,15 @@ function ChunkMain(){
 				}
 		
 				//Build Meshs Per frames
-				global.ChunksBuild[i].BuildMeshs()
-		
-				if global.ChunksBuild[i].Builded = true{
-				    var WasEmpty = global.ChunksBuild[i].Empty
-				    array_delete(global.ChunksBuild,i,1)
-				    if WasEmpty i--
+				var ChunkNow = global.ChunksBuild[i]
+
+				if ChunkNow.Empty or ChunkNow.PrepareNeighbors() {
+					ChunkNow.BuildMeshs()
+	
+					if ChunkNow.Builded {
+						array_delete(global.ChunksBuild,i,1)
+						if ChunkNow.Empty i--
+					}
 				}
 			}else{
 				skipChunkOffset ++
@@ -576,7 +649,7 @@ function ChunkMain(){
 			var CenterYChunk = global.Chunks[i].PositionY + global.RealChunkSize/2
 			var CenterZChunk = global.Chunks[i].PositionZ + global.RealChunkSize/2
 		
-			if point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) > (global.RenderDistance*global.RealChunkSize)/2{
+			if point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) > (global.RenderDistance*global.RealChunkSize)/2 + global.RealChunkSize {
 				global.Chunks[i].Unload()
 				array_delete(global.Chunks,i,1)
 			
@@ -607,6 +680,8 @@ function Block(ReferenceChunk = noone) constructor{
 	PositionZ = 0
 	
 	Solid = true
+	BlockFaces = true
+	Opaque = true
 	
 	Size = global.BlockSize/sprite_get_width(spr_block_atlas)
 	
