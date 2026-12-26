@@ -42,22 +42,19 @@ Entity_Setup()
 Entity_Atributtes()
 
 //Player Atributtes
-view_height = height*0.8
+view_height = 2+height*0.75
 
 //Flags
 grounded = true
 running = false
 
 //Speeds
-walk_speed = 1.5
-run_speed = 2.25
-jump = 4
+walk_speed = 1.25
+run_speed = 2.1
+jump = 2.85
 
 current_speed = walk_speed
 
 //Damps
-damp_speed = 0.2
-damp_air = 0.05
-
-
-global.OffsetDebug = 0
+damp_speed = 0.175
+damp_air = 0.025

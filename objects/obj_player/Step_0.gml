@@ -52,6 +52,13 @@ if keyboard_check(vk_f3){
 var horizontal_input = keyboard_check(ord("D")) - keyboard_check(ord("A"))
 var vertival_input = keyboard_check(ord("W")) - keyboard_check(ord("S"))
 
+var InputDir = point_distance(0, 0, horizontal_input, vertival_input)
+
+if InputDir > 1{
+	horizontal_input /= InputDir
+	vertival_input  /= InputDir
+}
+
 var foward_dir = global.cam_yaw
 var side_dir = global.cam_yaw - 90
 
@@ -59,6 +66,13 @@ var spd_apply = current_speed
 
 var movex = lengthdir_x(vertival_input * current_speed, foward_dir) + lengthdir_x(horizontal_input * current_speed, side_dir)
 var movey = lengthdir_y(vertival_input * current_speed, foward_dir) + lengthdir_y(horizontal_input * current_speed, side_dir)
+
+//Ground
+if voxel_meeting(x,y,z-1){
+	grounded = true
+}else{
+	grounded = false
+}
 
 if grounded{
 	xspd = lerp(xspd,movex,damp_speed)
@@ -68,30 +82,4 @@ if grounded{
 	yspd = lerp(yspd,movey,damp_air)
 	
 	Entity_Gravity()
-}
-
-
-
-//Current Ground Check
-var zFix = (((global.WolrdHeight/2))*16)*16
-
-zFix += 16 + global.OffsetDebug
-
-if keyboard_check(vk_space){
-	global.OffsetDebug += 8
-}
-if keyboard_check(vk_shift){
-	global.OffsetDebug -= 8
-}
-
-if z <= zFix{
-	grounded = true
-	
-	z = zFix
-	
-	if zspd < 0{
-		zspd = 0
-	}
-}else{
-	grounded = false
 }

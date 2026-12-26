@@ -71,16 +71,18 @@ function WorldBegin(){
 
 		global.BlockData = []
 		
-		global.BlockData[BlockType.Grass] = { UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Dirt] =  { UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Stone] = { UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
-		global.BlockData[BlockType.Debug] = { UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
+		global.BlockData[BlockType.Grass] = { Solid: true, UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Dirt] =  { Solid: true, UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
+		global.BlockData[BlockType.Stone] = { Solid: true, UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
+		global.BlockData[BlockType.Debug] = { Solid: true, UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
 		
 		global.BlockTypes = array_create(BlockType.Count, noone)
 
 		for (var type_index = BlockType.Air + 1; type_index < BlockType.Count; type_index++) {
 			var block_data = global.BlockData[type_index]
 			var block_type = new Block()
+			
+			block_type.Solid = block_data.Solid
 
 			block_type.SetFaceUv(
 				block_data.UvFwd,
@@ -164,7 +166,7 @@ function WorldClean(){
 		array_push(SumHeight,BaseHeight)
 		
 		//Cliffs
-		var CliffMul = NoisePoint(Xinform,Yinform,64)
+		var CliffMul = BaseHeight/16
 		
 		var SecoHeight = (NoisePoint(Xinform,Yinform,16)*32)*CliffMul
 		array_push(SumHeight,SecoHeight)
@@ -200,7 +202,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 	SortDist = 0
 	
 	LoadedPos = LoadedPosSet
-	variable_struct_set(global.ChunksLoaded, LoadedPosSet, LoadedPos)
+	variable_struct_set(global.ChunksLoaded, LoadedPosSet, self)
 	
 	BlockIndex = 0
 	BatchSize = 1024*global.BatchLoadSpeed
@@ -334,10 +336,6 @@ function Chunk(LoadedPosSet = noone) constructor{
 					var AllowU = 1
 			
 					//Ignore Faces not Visible
-					if block_z < Size - 1 and Blocks[BlockIndex + Size * Size] != BlockType.Air {
-						AllowU = 0}
-					if block_z > 0 and Blocks[BlockIndex - Size * Size] != BlockType.Air {
-						AllowD = 0}
 					if block_y > 0 and Blocks[BlockIndex - Size] != BlockType.Air {
 						AllowF = 0}
 					if block_y < Size - 1 and Blocks[BlockIndex + Size] != BlockType.Air {
@@ -346,6 +344,14 @@ function Chunk(LoadedPosSet = noone) constructor{
 						AllowL = 0}
 					if block_x < Size - 1 and Blocks[BlockIndex + 1] != BlockType.Air {
 						AllowR = 0}
+						
+					//Hidden Faces
+					var SolidAbove
+					if block_z < Size - 1 SolidAbove = Blocks[BlockIndex + Size * Size] != BlockType.Air
+					else SolidAbove = PosZ/global.BlockSize + 1 <= round(128 + BlocksHeight[block_x,block_y])
+
+					if SolidAbove AllowU = 0
+					if block_z == 0 or Blocks[BlockIndex - Size * Size] != BlockType.Air AllowD = 0
 			
 					//Skip if Air
 					global.BlockTypes[Blocks[BlockIndex]].BuildMesh(BlocksVertex,PosX,PosY,PosZ,AllowF,AllowB,AllowL,AllowR,AllowD,AllowU)
@@ -472,7 +478,8 @@ function ChunkMain(){
 		
 					//Allow Render
 	
-					if !MatchChunk and InWolrdVerticalBounds{
+					if !MatchChunk and InWolrdVerticalBounds
+					and point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) <= (global.RenderDistance*global.RealChunkSize)/2 {
 						//Load
 						var ChunkLoad = new Chunk(LoadedPosgGet)
 						ChunkLoad.PositionX = XWorldChunk
@@ -547,7 +554,9 @@ function ChunkMain(){
 				global.ChunksBuild[i].BuildMeshs()
 		
 				if global.ChunksBuild[i].Builded = true{
-					array_delete(global.ChunksBuild,i,1)
+				    var WasEmpty = global.ChunksBuild[i].Empty
+				    array_delete(global.ChunksBuild,i,1)
+				    if WasEmpty i--
 				}
 			}else{
 				skipChunkOffset ++
@@ -565,7 +574,7 @@ function ChunkMain(){
 		for (var i = array_length(global.Chunks) - 1; i >= 0; i--) {
 			var CenterXChunk = global.Chunks[i].PositionX + global.RealChunkSize/2
 			var CenterYChunk = global.Chunks[i].PositionY + global.RealChunkSize/2
-			var CenterZChunk = global.Chunks[i].PositionZ + global.RealChunkSize
+			var CenterZChunk = global.Chunks[i].PositionZ + global.RealChunkSize/2
 		
 			if point_distance_3d(global.camx,global.camy,global.camz,CenterXChunk,CenterYChunk,CenterZChunk) > (global.RenderDistance*global.RealChunkSize)/2{
 				global.Chunks[i].Unload()
@@ -588,7 +597,7 @@ function WolrdMain(){
 	if global.CurrentTime < 5{
 		global.BatchLoadSpeed = 4
 	}else{
-		global.BatchLoadSpeed = 2
+		global.BatchLoadSpeed = 4
 	}
 }
 
@@ -596,6 +605,8 @@ function Block(ReferenceChunk = noone) constructor{
 	PositionX = 0
 	PositionY = 0
 	PositionZ = 0
+	
+	Solid = true
 	
 	Size = global.BlockSize/sprite_get_width(spr_block_atlas)
 	
