@@ -1,2 +1,2 @@
 show_debug_message("PigSpawned")
-EntityModel()
+EntityModel("Models/Entities/Pig/pig.jem",spr_pig)
