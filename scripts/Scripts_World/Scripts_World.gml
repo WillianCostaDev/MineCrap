@@ -380,7 +380,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 		Empty = JustAir
 		
 		//Time Spend
-		show_debug_message("BruteLoad: "+string(get_timer()-start_time))
+		//show_debug_message("BruteLoad: "+string(get_timer()-start_time))
 	}
 	
 	Unload = function(){
@@ -440,7 +440,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 		}
 		
 		//Time Spend
-		show_debug_message("PrepareNeighbours: "+string(get_timer()-start_time))
+		//show_debug_message("PrepareNeighbours: "+string(get_timer()-start_time))
 	
 		return true
 	}
@@ -536,7 +536,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 		}
 		
 		//Time Spend
-		show_debug_message("BuildMeshs: "+string(get_timer()-start_time))
+		//show_debug_message("BuildMeshs: "+string(get_timer()-start_time))
 	}
 	
 	Render = function(AlphaPass = false){

@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"Entity",
-    "path":"folders/Assets/Entity.yy",
+    "name":"Other",
+    "path":"folders/Assets/Other.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

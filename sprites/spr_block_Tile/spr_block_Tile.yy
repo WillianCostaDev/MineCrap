@@ -44,8 +44,8 @@
   },
   "origin":0,
   "parent":{
-    "name":"Entity",
-    "path":"folders/Assets/Entity.yy",
+    "name":"BlockRef",
+    "path":"folders/Assets/BlockAtlas/BlockRef.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

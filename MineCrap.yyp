@@ -11,7 +11,10 @@
   "defaultScriptType":1,
   "Folders":[
     {"$GMFolder":"","%Name":"Assets","folderPath":"folders/Assets.yy","name":"Assets","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"BlockAtlas","folderPath":"folders/Assets/BlockAtlas.yy","name":"BlockAtlas","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"BlockRef","folderPath":"folders/Assets/BlockAtlas/BlockRef.yy","name":"BlockRef","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Entity","folderPath":"folders/Assets/Entity.yy","name":"Entity","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Other","folderPath":"folders/Assets/Other.yy","name":"Other","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Instances","folderPath":"folders/Instances.yy","name":"Instances","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Entity","folderPath":"folders/Instances/Entity.yy","name":"Entity","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"World","folderPath":"folders/Instances/World.yy","name":"World","resourceType":"GMFolder","resourceVersion":"2.0",},
@@ -21,7 +24,10 @@
     {"$GMFolder":"","%Name":"World","folderPath":"folders/World.yy","name":"World","resourceType":"GMFolder","resourceVersion":"2.0",},
   ],
   "ForcedPrefabProjectReferences":[],
-  "IncludedFiles":[],
+  "IncludedFiles":[
+    {"$GMIncludedFile":"","%Name":"pig.jem","CopyToMask":-1,"filePath":"datafiles/Entities/Pig","name":"pig.jem","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"pig.jem","CopyToMask":-1,"filePath":"datafiles/Models/Entities/Pig","name":"pig.jem","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+  ],
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
@@ -29,6 +35,7 @@
   },
   "name":"MineCrap",
   "resources":[
+    {"id":{"name":"obj_pig","path":"objects/obj_pig/obj_pig.yy",},},
     {"id":{"name":"obj_player","path":"objects/obj_player/obj_player.yy",},},
     {"id":{"name":"obj_world","path":"objects/obj_world/obj_world.yy",},},
     {"id":{"name":"Room1","path":"rooms/Room1/Room1.yy",},},
@@ -40,6 +47,7 @@
     {"id":{"name":"generateSimplexNoise2D","path":"scripts/generateSimplexNoise2D/generateSimplexNoise2D.yy",},},
     {"id":{"name":"getExtremaValuesArray2D","path":"scripts/getExtremaValuesArray2D/getExtremaValuesArray2D.yy",},},
     {"id":{"name":"normalizeArray2D","path":"scripts/normalizeArray2D/normalizeArray2D.yy",},},
+    {"id":{"name":"Script_EntityRenderer","path":"scripts/Script_EntityRenderer/Script_EntityRenderer.yy",},},
     {"id":{"name":"Scripts_Block","path":"scripts/Scripts_Block/Scripts_Block.yy",},},
     {"id":{"name":"Scripts_Entity","path":"scripts/Scripts_Entity/Scripts_Entity.yy",},},
     {"id":{"name":"Scripts_World","path":"scripts/Scripts_World/Scripts_World.yy",},},
@@ -51,6 +59,7 @@
     {"id":{"name":"spr_block_Tile","path":"sprites/spr_block_Tile/spr_block_Tile.yy",},},
     {"id":{"name":"spr_block","path":"sprites/spr_block/spr_block.yy",},},
     {"id":{"name":"spr_box","path":"sprites/spr_box/spr_box.yy",},},
+    {"id":{"name":"spr_pig","path":"sprites/spr_pig/spr_pig.yy",},},
   ],
   "resourceType":"GMProject",
   "resourceVersion":"2.0",
