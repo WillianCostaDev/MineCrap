@@ -33,9 +33,9 @@ function WolrdGetBlocks(){
 	var BlockDataArray = []
 	
 	var Grass =  new BlockData("Grass")
-		Grass.DefineAllSideFaces(1,0)
-		Grass.DefineTopFace(0,0)
-		Grass.DefineBottomFace(2,0)
+		Grass.DefineFaceAllSide(1,0)
+		Grass.DefineFaceTop(0,0)
+		Grass.DefineFaceBottom(2,0)
 	
 	BlockDataArray[BlockType.Grass] = Grass
 	
@@ -44,8 +44,8 @@ function WolrdGetBlocks(){
 		GrassTail.DefineCrossed(true)
 		GrassTail.DefineBlockFaces(false)
 		GrassTail.DefineSolid(false)
-		GrassTail.DefineLeftFace(0,1)
-		GrassTail.DefineRightFace(0,1)
+		GrassTail.DefineFaceLeft(0,1)
+		GrassTail.DefineFaceRight(0,1)
 		
 	BlockDataArray[BlockType.GrassTail] = GrassTail
 	
@@ -73,8 +73,8 @@ function WolrdGetBlocks(){
 	
 	
 	var Log = new BlockData("Log")
-		Log.DefineAllSideFaces(6,0)
-		Log.DefineAllVerticalSideFaces(7,0)
+		Log.DefineFaceAllSide(6,0)
+		Log.DefineFaceAllVerticalSide(7,0)
 	
 	BlockDataArray[BlockType.Log] = Log
 	
@@ -135,24 +135,24 @@ function BlockData(Name) constructor{
 			UvL      = [uvx,uvy]
 			UvBottom = [uvx,uvy]
 		}
-		DefineAllSideFaces = function(uvx,uvy){
+		DefineFaceAllSide = function(uvx,uvy){
 			UvFwd    = [uvx,uvy]
 			UvBack   = [uvx,uvy]
 			UvR      = [uvx,uvy]
 			UvL      = [uvx,uvy]
 		}
-		DefineAllVerticalSideFaces = function(uvx,uvy){
+		DefineFaceAllVerticalSide = function(uvx,uvy){
 			UvTop    = [uvx,uvy]
 			UvBottom = [uvx,uvy]
 		}
 	
 		#region Specific Faces
-			DefineFowardFace = function(uvx,uvy){UvFwd    = [uvx,uvy]}
-			DefineBackFace = function(uvx,uvy)  {UvBack   = [uvx,uvy]}
-			DefineRightFace = function(uvx,uvy) {UvR      = [uvx,uvy]}
-			DefineLeftFace = function(uvx,uvy)  {UvL      = [uvx,uvy]}
-			DefineTopFace = function(uvx,uvy)   {UvTop    = [uvx,uvy]}
-			DefineBottomFace=function(uvx,uvy)  {UvBottom = [uvx,uvy]}
+			DefineFaceFoward = function(uvx,uvy){UvFwd    = [uvx,uvy]}
+			DefineFaceBack = function(uvx,uvy)  {UvBack   = [uvx,uvy]}
+			DefineFaceRight = function(uvx,uvy) {UvR      = [uvx,uvy]}
+			DefineFaceLeft = function(uvx,uvy)  {UvL      = [uvx,uvy]}
+			DefineFaceTop = function(uvx,uvy)   {UvTop    = [uvx,uvy]}
+			DefineFaceBottom=function(uvx,uvy)  {UvBottom = [uvx,uvy]}
 		#endregion
 	#endregion
 	
