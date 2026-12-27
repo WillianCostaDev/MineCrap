@@ -59,4 +59,4 @@ current_speed = walk_speed
 damp_speed = 0.175
 damp_air = 0.025
 
-global.DebugCamExe = 48
+global.DebugCamExe = 16

@@ -1,0 +1,1 @@
+z = obj_player.z
