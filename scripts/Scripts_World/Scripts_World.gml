@@ -83,30 +83,8 @@ function WorldBegin(){
 		global.ChunksReady = 0
 		global.ChunksFailedNeighbor = 0
 		global.ChunkMaxMS = 8000
-		
-		enum BlockType {
-			Air,
-			Grass,
-			GrassTail,
-			Dirt,
-			Stone,
-			Water,
-			Log,
-			Leaves,
-			Debug,
-			Count
-		}
 
-		global.BlockData = []
-		
-		global.BlockData[BlockType.Grass] =   { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [0, 0], UvFwd: [1, 0], UvBack: [1, 0], UvR: [1, 0], UvL: [1, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.GrassTail]={ BlockFaces: false, Crossed: true , Opaque: false, Alpha: 1,  Solid: false,UvTop: [0, 1], UvFwd: [0, 1], UvBack: [0, 1], UvR: [0, 1], UvL: [0, 1], UvBottom: [0, 1] }
-		global.BlockData[BlockType.Dirt] =    { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [2, 0], UvFwd: [2, 0], UvBack: [2, 0], UvR: [2, 0], UvL: [2, 0], UvBottom: [2, 0] }
-		global.BlockData[BlockType.Stone] =   { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [3, 0], UvFwd: [3, 0], UvBack: [3, 0], UvR: [3, 0], UvL: [3, 0], UvBottom: [3, 0] }
-		global.BlockData[BlockType.Water] =   { BlockFaces: false, Crossed: false, Opaque: true,  Alpha: 0.8,Solid: false,UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
-		global.BlockData[BlockType.Log] =     { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [7, 0], UvFwd: [6, 0], UvBack: [6, 0], UvR: [6, 0], UvL: [6, 0], UvBottom: [7, 0] }
-		global.BlockData[BlockType.Leaves] =  { BlockFaces: false, Crossed: false, Opaque: true,  Alpha: 1,  Solid: true, UvTop: [5, 0], UvFwd: [5, 0], UvBack: [5, 0], UvR: [5, 0], UvL: [5, 0], UvBottom: [5, 0] }
-		global.BlockData[BlockType.Debug] =   { BlockFaces: true,  Crossed: false, Opaque: false, Alpha: 1,  Solid: true, UvTop: [4, 0], UvFwd: [4, 0], UvBack: [4, 0], UvR: [4, 0], UvL: [4, 0], UvBottom: [4, 0] }
+		global.BlockData = WolrdGetBlocks()
 		
 		global.BlockTypes = array_create(BlockType.Count, noone)
 
@@ -220,8 +198,10 @@ function WorldClean(){
 		
 		if BlockType_Set = BlockType.Air and BlockZ < global.SeaLevel{BlockType_Set = BlockType.Water}
 		
-		if BlockZ = round(Zclear)+1 and BlockType_Set = BlockType.Air{
-			BlockType_Set = BlockType.GrassTail
+		if BlockZ = round(Zclear)+1 and BlockType_Set = BlockType.Air {
+			if (NoisePoint(BlockX,BlockY,1)+NoisePoint(BlockX,BlockY,0.5))/2 < 0{
+				BlockType_Set = BlockType.GrassTail
+			}
 		}
 		
 		return BlockType_Set
@@ -234,52 +214,55 @@ function WorldClean(){
 	
 	
 	function HeightPoint(Xinform,Yinform){
-		var SumHeight = []
+		var SumHeight = 0
 		
 		#region Planicies
+			var Noise16 = NoisePoint(Xinform,Yinform,16)
+			var Noise32 = NoisePoint(Xinform,Yinform,32)
+			var Noise64 = NoisePoint(Xinform,Yinform,64)
 		
 			//Plains Mul
-			var GeneralCliffSetting = clamp(NoisePoint(Xinform,Yinform,64)+0.5,0,1)
+			var GeneralCliffSetting = clamp(Noise64+0.5,0,1)
 			
 			//Rivers 
-			var GenerateRiver = clamp(NoisePoint(Xinform,Yinform,32),0,1) * -32
+			var GenerateRiver = clamp(Noise32,0,1) * -32
 			var River = (1-GeneralCliffSetting)*GenerateRiver
-			array_push(SumHeight,River)
+			
+				SumHeight+=River;
 			
 			//Planalto
 			var SmoothCliffHeight = 12
-			var SmoothCliffMul = clamp(NoisePoint(Xinform,Yinform,32)*20,0,1)
+			var SmoothCliffMul = clamp(Noise32*20,0,1)
 			var SmoothCliff = lerp(SmoothCliffHeight,0,SmoothCliffMul)
 		
-			var SmoothCliffGenerate = SmoothCliff*clamp(NoisePoint(Xinform,Yinform,64)*5,0,1)*GeneralCliffSetting
+			var SmoothCliffGenerate = SmoothCliff*clamp(Noise64*5,0,1)*GeneralCliffSetting
 		
-			array_push(SumHeight,SmoothCliffGenerate)
+				SumHeight+=SmoothCliffGenerate;
 			
 			//Terreno
 			var BaseTerrainHeight = 2
 			
-			var BaseHeight = BaseTerrainHeight+(NoisePoint(Xinform,Yinform,64)*BaseTerrainHeight)
-			array_push(SumHeight,BaseHeight)
+			var BaseHeight = BaseTerrainHeight+(Noise64*BaseTerrainHeight)
+			
+				SumHeight+=BaseHeight;
 			
 			//Minor Varying
-			var BaseHeight1 = (NoisePoint(Xinform,Yinform,16)*2)
-			array_push(SumHeight,BaseHeight1)
+			var BaseHeight1 = (Noise16*2)
+			
+				SumHeight+=BaseHeight1;
 		
 			//Cliffs
 			var CliffMul = BaseHeight/16
 			var CliffHeight = 32
 		
-			var SecoHeight = ((NoisePoint(Xinform,Yinform,16)*CliffHeight)*CliffMul)*GeneralCliffSetting
-			array_push(SumHeight,SecoHeight)
+			var SecoHeight = ((Noise16*CliffHeight)*CliffMul)*GeneralCliffSetting
+			
+				SumHeight+=SecoHeight;
 			
 		#endregion
 		
-		//
-		var FinalHeight = 0
-		
-		for(var i = 0; i < array_length(SumHeight);i++){
-			FinalHeight += SumHeight[i]
-		}
+		//Actual Height
+		var FinalHeight = SumHeight
 		
 		return FinalHeight
 	}
@@ -330,6 +313,8 @@ function Chunk(LoadedPosSet = noone) constructor{
 	}
 	
 	BruteLoad = function() {
+		var start_time = get_timer()
+		
 		for (var i = 0; i < Size; i++) {
 			BlocksX[i] = PositionX + i*global.BlockSize
 			BlocksY[i] = PositionY + i*global.BlockSize
@@ -393,6 +378,9 @@ function Chunk(LoadedPosSet = noone) constructor{
 		
 		Loaded = true
 		Empty = JustAir
+		
+		//Time Spend
+		show_debug_message("BruteLoad: "+string(get_timer()-start_time))
 	}
 	
 	Unload = function(){
@@ -424,6 +412,8 @@ function Chunk(LoadedPosSet = noone) constructor{
 	PrepareNeighbors = function() {
 		static Offsets = [[0,-1,0], [0,1,0], [-1,0,0], [1,0,0], [0,0,1], [0,0,-1]]
 	
+		var start_time = get_timer()
+	
 		for (var i = 0; i < 6; i++) {
 			var NX = PositionX + Offsets[i][0]*SizeReal
 			var NY = PositionY + Offsets[i][1]*SizeReal
@@ -448,11 +438,16 @@ function Chunk(LoadedPosSet = noone) constructor{
 		
 			Neighbors[i] = Neighbor
 		}
+		
+		//Time Spend
+		show_debug_message("PrepareNeighbours: "+string(get_timer()-start_time))
 	
 		return true
 	}
 	
-	BuildMeshs = function(){	
+	BuildMeshs = function(){
+		var start_time = get_timer()
+		
 		//No Info
 		if Empty{
 			Builded = true
@@ -471,7 +466,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 		if BlockIndex < array_length(Blocks){
 			repeat(BatchSize){
 				
-				if Blocks[BlockIndex] != BlockType.Air {
+				if Blocks[BlockIndex] != BlockType.Air{
 				
 					//Convert I to 3 Cords
 					var block_x = BlockIndex mod Size
@@ -540,9 +535,12 @@ function Chunk(LoadedPosSet = noone) constructor{
 			array_push(global.ChunksRender,self)
 		}
 		
+		//Time Spend
+		show_debug_message("BuildMeshs: "+string(get_timer()-start_time))
 	}
 	
 	Render = function(AlphaPass = false){
+		
 		if Builded and BlocksVertex != noone{
 			
 			shader_set(Sh_BlockPass)
@@ -622,7 +620,6 @@ function ChunkMain(){
 	}
 	
 	if NeedUpdate{
-		
 		for(var xrender = -RenderDistance; xrender <= RenderDistance; xrender++){	
 			for(var yrender = -RenderDistance; yrender <= RenderDistance; yrender++){
 				for(var zrender = -RenderDistanceVetical; zrender <= RenderDistanceVetical; zrender++){
@@ -742,6 +739,9 @@ function ChunkMain(){
 				global.ChunksFailedNeighbor ++
 			}
 		}
+		
+		//Time Spend
+		//show_debug_message(get_timer()-start_time)
 	}
 	
 	//Unload
@@ -774,294 +774,5 @@ function ChunkMain(){
 
 function WolrdMain(){
 	global.CurrentTime += 1/60
-	
 }
 
-function Block(ReferenceChunk = noone) constructor{
-	PositionX = 0
-	PositionY = 0
-	PositionZ = 0
-	
-	Solid = true
-	BlockFaces = true
-	Crossed = false
-	Opaque = true
-	Alpha = 1
-	
-	Size = global.BlockSize/sprite_get_width(spr_block_atlas)
-	
-	UvFaceFoward =[0,0]
-	UvFaceBack =  [0,0]
-	UvFaceLeft =  [0,0]
-	UvFaceRight = [0,0]
-	UvFaceUp =    [0,0]
-	UvFaceDown =  [0,0]
-	
-	SetFaceUv = function(
-		UvFoward =  [0,0],
-		UvBack =    [0,0],
-		UvLeft =    [0,0],
-		UvRight =   [0,0],
-		UvUp =      [0,0],
-		UvDown =    [0,0]
-	)
-	{
-		UvFaceFoward =[UvFoward[0]*Size, UvFoward[1]*Size]
-		UvFaceBack =  [UvBack[0]*Size     ,UvBack[1]*Size]
-		UvFaceLeft =  [UvLeft[0]*Size,     UvLeft[1]*Size]
-		UvFaceRight = [UvRight[0]*Size,   UvRight[1]*Size]
-		UvFaceUp =    [UvUp[0]*Size,	     UvUp[1]*Size]
-		UvFaceDown =  [UvDown[0]*Size,     UvDown[1]*Size]
-	}
-	
-	//Render Side Allow on Block
-	AllowF = true
-	AllowB = true
-	AllowR = true
-	AllowL = true
-	AllowU = true
-	AllowD = true
-	
-	BuildMesh = function(
-	VertexBuffer = noone,
-	PosX = PositionX,
-	PosY = PositionY,
-	PosZ = PositionZ,
-	AllowF_ = AllowF,
-	AllowB_ = AllowB,
-	AllowL_ = AllowL,
-	AllowR_ = AllowR,
-	AllowD_ = AllowD,
-	AllowU_ = AllowU
-	){
-		
-		if !Crossed{ //CUBE
-			#region Y FACE
-				if AllowF_{
-				
-					//FACE Y 0 
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceFoward[0]+0,UvFaceFoward[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-				}
-			
-				if AllowB_{
-				
-					//FACE Y 16
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceBack[0]+0,UvFaceBack[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceBack[0]+Size,UvFaceBack[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-				}
-			#endregion
-	
-			#region X FACE
-				if AllowL_{
-				
-					//FACE X 0 
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-				}
-			
-				if AllowR_{
-				
-					//FACE X 16 
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-	
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-				}
-			#endregion
-	
-			#region FACE Z
-			
-				if AllowD_{
-				
-					//FACE Z 0
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceDown[0]+0,UvFaceDown[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-					vertex_texcoord(VertexBuffer,UvFaceDown[0]+Size,UvFaceDown[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-				}
-			
-				if AllowU_{
-				
-					//FACE Z 16
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceUp[0]+0,UvFaceUp[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+Size)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-		
-					vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-					vertex_texcoord(VertexBuffer,UvFaceUp[0]+Size,UvFaceUp[1]+0)
-					vertex_colour(VertexBuffer,c_white,Alpha)
-				}
-	
-			#endregion
-		}else{//CROSSED	
-			//Face 1
-			vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+0)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-			
-			vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+Size)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-	
-			vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+16)
-			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+0)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-			
-			vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+16)
-			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+0)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-			
-			vertex_position_3d(VertexBuffer,PosX+16,PosY+16,PosZ+0)
-			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+Size,UvFaceLeft[1]+Size)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-	
-			vertex_position_3d(VertexBuffer,PosX+0,PosY+0,PosZ+0)
-			vertex_texcoord(VertexBuffer,UvFaceLeft[0]+0,UvFaceLeft[1]+Size)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-			
-			//Face 2
-			vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-			vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-			
-			vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-			vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-	
-			vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+16)
-			vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+0)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-			
-			vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+0)
-			vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+Size)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-
-			vertex_position_3d(VertexBuffer,PosX+0,PosY+16,PosZ+0)
-			vertex_texcoord(VertexBuffer,UvFaceRight[0]+0,UvFaceRight[1]+Size)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-
-			vertex_position_3d(VertexBuffer,PosX+16,PosY+0,PosZ+16)
-			vertex_texcoord(VertexBuffer,UvFaceRight[0]+Size,UvFaceRight[1]+0)
-			vertex_colour(VertexBuffer,c_white,Alpha)
-
-		}
-	}
-}

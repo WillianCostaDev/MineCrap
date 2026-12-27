@@ -40,6 +40,7 @@
     {"id":{"name":"generateSimplexNoise2D","path":"scripts/generateSimplexNoise2D/generateSimplexNoise2D.yy",},},
     {"id":{"name":"getExtremaValuesArray2D","path":"scripts/getExtremaValuesArray2D/getExtremaValuesArray2D.yy",},},
     {"id":{"name":"normalizeArray2D","path":"scripts/normalizeArray2D/normalizeArray2D.yy",},},
+    {"id":{"name":"Scripts_Block","path":"scripts/Scripts_Block/Scripts_Block.yy",},},
     {"id":{"name":"Scripts_Entity","path":"scripts/Scripts_Entity/Scripts_Entity.yy",},},
     {"id":{"name":"Scripts_World","path":"scripts/Scripts_World/Scripts_World.yy",},},
     {"id":{"name":"ScriptsMath","path":"scripts/ScriptsMath/ScriptsMath.yy",},},
