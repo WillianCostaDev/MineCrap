@@ -43,10 +43,9 @@
 			"part": "left_ribcage",
 			"id": "left_ribcage",
 			"invertAxis": "xy",
-			"mirrorTexture": "u",
 			"translate": [7, -23, 5],
 			"boxes": [
-				{"coordinates": [-9, 13, -5.1, 9, 21, 0], "textureOffset": [90, 11]}
+				{"coordinates": [-9, 13, -5.1, 9, 21, 0], "textureOffset": [81, 11]}
 			]
 		},
 		{

@@ -137,6 +137,36 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	}
 	#endregion
 	
+	#region Part Functions
+	PositionModelPart = function(PartName,x,y,z){
+		for(var i = 0;i < array_length(Parts);i++){
+			if Parts[i].Name = PartName{
+				Parts[i].xtranslate = x
+				Parts[i].ytranslate = y
+				Parts[i].ztranslate = z
+			}
+		}
+	}
+	RotateModelPart = function(PartName,x,y,z){
+		for(var i = 0;i < array_length(Parts);i++){
+			if Parts[i].Name = PartName{
+				Parts[i].xrotate = x
+				Parts[i].yrotate = y
+				Parts[i].zrotate = z
+			}
+		}
+	}
+	ScaleModelPart = function(PartName,x,y,z){
+		for(var i = 0;i < array_length(Parts);i++){
+			if Parts[i].Name = PartName{
+				Parts[i].xscale = x
+				Parts[i].yscale = y
+				Parts[i].zscale = z
+			}
+		}
+	}
+	#endregion
+	
 	#region BoneSpecifics
 	//Parts[i].Name 
 	#endregion
