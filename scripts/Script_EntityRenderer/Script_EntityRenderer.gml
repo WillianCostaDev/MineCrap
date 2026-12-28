@@ -94,13 +94,13 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 				}
 				
 				//Define Pos and Model General rotation
-				Parts[i].xtranslate = PositionX
-				Parts[i].ytranslate = PositionY
-				Parts[i].ztranslate = PositionZ
+				Parts[i].xposition_global = PositionX
+				Parts[i].yposition_global = PositionY
+				Parts[i].zposition_global = PositionZ
 				
-				Parts[i].xrotate += RotateX
-				Parts[i].yrotate += RotateY
-				Parts[i].zrotate += RotateZ
+				Parts[i].xrotate_global = RotateX
+				Parts[i].yrotate_global = RotateY
+				Parts[i].zrotate_global = RotateZ
 				
 				Parts[i].Coordinates = CoorZup
 				
@@ -113,9 +113,18 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 		}
 	}
 	
+	#region Helper Functions
+	PositionModel = function(x,y,z){
+		PositionX = x
+		PositionY = y
+		PositionZ = z
+	}
+	#endregion
+	
 	//Update
 	Update = function(){
-	
+		Clear()
+		BuildParts()
 	}
 	
 	//Renderer
@@ -130,7 +139,9 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	
 	//Cleaner
 	Clear = function(){
-		
+		for(var i = 0; i < array_length(Parts);i++){
+			Parts[i].VertexClear()
+		}
 	}
 	
 	//Init Default()
@@ -161,6 +172,14 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	
 	//Texture Atributtes
 	Alpha = 1
+	
+	xposition_global = 0
+	yposition_global = 0
+	zposition_global = 0
+	
+	xrotate_global = 0
+	yrotate_global = 0
+	zrotate_global = 0
 	
 	//Matrice Atributtes
 	xrotate = 0
@@ -439,8 +458,12 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 			var MatrixToOrigin = matrix_build(-xpivot,-ypivot,-zpivot, 0,0,0, 1,1,1)
 	
 			var MatrixRotate = matrix_build(xpivot+xtranslate, ypivot+ytranslate, zpivot+ztranslate, xrotate,yrotate,zrotate, xscale,yscale,zscale)
+			
+			var MatrixGlobalTransform = matrix_build(xposition_global,yposition_global,zposition_global,xrotate_global,yrotate_global,zrotate_global,1,1,1)
 	
-			matrix_set(matrix_world, matrix_multiply(MatrixToOrigin, MatrixRotate))
+			var FinalMatrix = matrix_multiply((matrix_multiply(MatrixToOrigin, MatrixRotate)),MatrixGlobalTransform)
+	
+			matrix_set(matrix_world, FinalMatrix)
 	
 			vertex_submit(EntityVertex,pr_trianglelist,Texture)
 	
