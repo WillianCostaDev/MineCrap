@@ -25,18 +25,78 @@ Example = {
 }
 */
 
+vertex_format_begin()
+vertex_format_add_position_3d()
+vertex_format_add_texcoord()
+vertex_format_add_colour()
+global.EntityFormat = vertex_format_end()
+
 //@EntityModel Functions
 
 //"Models/Entities/Pig/pig.jem"
 //Sprite NOTE: Enable "Separate texture page"
 
-function EntityModel(PathModel,SpriteTexture){
+function EntityModel(PathModel,SpriteTexture) constructor{
 	//Load Model
 	ModelStruct = JEMReader(PathModel)
 	
 	Models = []
+	TextureSprite = SpriteTexture
 	Texture = sprite_get_texture(SpriteTexture,0)
 	TextureSize = [sprite_get_width(SpriteTexture),sprite_get_height(SpriteTexture)]
+	
+	//Parts
+	Parts = []
+	
+	//Part Builder
+	BuildParts = function(){
+		Models = ModelStruct.models
+	
+		for (var i = 0; i < array_length(Models); i++)
+		{
+			var Model = Models[i]
+		
+			//Box
+			Parts[i] = new BoxModel(TextureSprite, noone)
+			Parts[i].VertexBufferBegin()
+		
+			for (var j = 0; j < array_length(Model.boxes); j++)
+			{
+				var Box = Model.boxes[j]
+			
+				var CoordYup = Box.coordinates
+				
+				var CoorZup = [CoordYup[0],CoordYup[2],CoordYup[1],CoordYup[3],CoordYup[5],CoordYup[4]]
+				
+				show_debug_message(CoorZup)
+				
+				Parts[i].Coordinates = CoorZup
+				Parts[i].TextureOffset = Box.textureOffset
+			
+				Parts[i].BuildBox(Parts[i].EntityVertex)
+			}
+		
+			Parts[i].VertexBufferEnd()
+		}
+	}
+	
+	//Renderer
+	Render = function(){
+		for (var i = 0; i < array_length(Models); i++)
+		{
+			var Model = Parts[i]
+		
+			Model.Render()
+		}
+	}
+	
+	//Cleaner
+	Clear = function(){
+		
+	}
+	
+	//Init Default()
+	BuildParts()
 }
 
 
@@ -45,17 +105,17 @@ function EntityModel(PathModel,SpriteTexture){
 //@BoxModel
 //holds box struct for rendering entities
 
-function BoxModel() constructor{
+function BoxModel(TextureFeed,VertexFeed) constructor{
 	
 	//Holder
 	EntityVertex = noone
 	
 	//Box Boundings
-	Coorinates = [0,0,0,0,0,0]
+	Coordinates = [0,0,0,0,0,0]
 	
 	//Uv
-	Texture = noone
-	TextureSize = [0,0]
+	Texture = sprite_get_texture(TextureFeed,0)
+	TextureSize = [sprite_get_width(TextureFeed),sprite_get_height(TextureFeed)]
 	TextureOffset = [0,0]
 	Xsize = 0
 	Ysize = 0
@@ -77,19 +137,13 @@ function BoxModel() constructor{
 	yscale = 1
 	zscale = 1
 	
-	vertex_format_begin()
-	vertex_format_add_position_3d()
-	vertex_format_add_texcoord()
-	vertex_format_add_colour()
-	FORMATTEST = vertex_format_end()
-	
 	//Renderer Functions
 	
 	#region Vertex Begin and End(will be moved to Part Structure later)
 		VertexBufferBegin = function(){
 			EntityVertex = vertex_create_buffer()
 	
-			vertex_begin(EntityVertex,FORMATTEST)//global.WorldFormat
+			vertex_begin(EntityVertex,global.EntityFormat)//global.WorldFormat
 		}
 		VertexClear = function(){
 			if EntityVertex != noone{
@@ -113,15 +167,7 @@ function BoxModel() constructor{
 	
 	#region BoxBuilder
 	
-		BuildBox = function(VertexBuffer){
-			//Test Values
-			Coordinates = [ -8,-8,0,16,16,16 ]
-			Texture = sprite_get_texture(spr_example,0)
-			TextureSize = [sprite_get_width(spr_example),sprite_get_height(spr_example)]
-			TextureOffset = [0,0]
-			
-			zrotate = current_time*0.05
-			
+		BuildBox = function(VertexBuffer){			
 			var Xmin = Coordinates[0]
 			var Ymin = Coordinates[1]
 			var Zmin = Coordinates[2]
@@ -338,30 +384,27 @@ function BoxModel() constructor{
 	
 	Render = function(){
 		gpu_set_zwriteenable(true)
-		
-		//shader_set(Sh_BlockPass) Need Texture to work
+		//shader_set(Sh_BlockPass)
 
 		//shader_set_uniform_f(global.Uniform_FogColor, 
 		//colour_get_red(global.SkyColor)/255, 
 		//colour_get_green(global.SkyColor)/255, 
 		//colour_get_blue(global.SkyColor)/255)
-
 		//shader_set_uniform_f(global.Uniform_FogDist,0,global.FogDist)
 		//shader_set_uniform_f(global.Uniform_AlphaPass,1)
 		
-		#region Renderer
-			var Matrix = matrix_build(xtranslate,ytranslate,ztranslate,xrotate,yrotate,zrotate,xscale,yscale,zscale)	
-			matrix_set(matrix_world,Matrix)
+			#region Renderer
+				var Matrix = matrix_build(xtranslate,ytranslate,ztranslate,xrotate,yrotate,zrotate,xscale,yscale,zscale)	
+				matrix_set(matrix_world,Matrix)
 		
-			//Actual Submit
-			vertex_submit(EntityVertex,pr_trianglelist,Texture)
+				//Actual Submit
+				vertex_submit(EntityVertex,pr_trianglelist,Texture)
 		
-			//Reset Wolrd Matrix
-			matrix_set(matrix_world,matrix_build(0,0,0,0,0,0,1,1,1))
-		#endregion
+				//Reset Wolrd Matrix
+				matrix_set(matrix_world,matrix_build(0,0,0,0,0,0,1,1,1))
+			#endregion
 		
 		//shader_reset()
-		
 		gpu_set_zwriteenable(false)
 	}
 }
