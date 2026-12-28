@@ -35,8 +35,8 @@ function EntityModel(PathModel,SpriteTexture){
 	ModelStruct = JEMReader(PathModel)
 	
 	Models = []
-	Texture = SpriteTexture
-	TextureSize = [sprite_get_width(Texture),sprite_get_height(Texture)]
+	Texture = sprite_get_texture(SpriteTexture,0)
+	TextureSize = [sprite_get_width(SpriteTexture),sprite_get_height(SpriteTexture)]
 }
 
 
@@ -55,6 +55,7 @@ function BoxModel() constructor{
 	
 	//Uv
 	Texture = noone
+	TextureSize = [0,0]
 	TextureOffset = [0,0]
 	Xsize = 0
 	Ysize = 0
@@ -78,6 +79,7 @@ function BoxModel() constructor{
 	
 	vertex_format_begin()
 	vertex_format_add_position_3d()
+	vertex_format_add_texcoord()
 	vertex_format_add_colour()
 	FORMATTEST = vertex_format_end()
 	
@@ -113,15 +115,20 @@ function BoxModel() constructor{
 	
 		BuildBox = function(VertexBuffer){
 			//Test Values
-			Coorinates = [0,0,0,16,8,6]
+			Coordinates = [ -8,-8,0,16,16,16 ]
+			Texture = sprite_get_texture(spr_example,0)
+			TextureSize = [sprite_get_width(spr_example),sprite_get_height(spr_example)]
+			TextureOffset = [0,0]
 			
-			var Xmin = Coorinates[0]
-			var Ymin = Coorinates[1]
-			var Zmin = Coorinates[2]
+			zrotate = current_time*0.05
+			
+			var Xmin = Coordinates[0]
+			var Ymin = Coordinates[1]
+			var Zmin = Coordinates[2]
 
-			var Xmax = Xmin + Coorinates[3]
-			var Ymax = Ymin + Coorinates[4]
-			var Zmax = Zmin + Coorinates[5]
+			var Xmax = Xmin + Coordinates[3]
+			var Ymax = Ymin + Coordinates[4]
+			var Zmax = Zmin + Coordinates[5]
 
 			Vertice1 = [Xmin, Ymin, Zmin]
 			Vertice2 = [Xmax, Ymin, Zmin]
@@ -133,111 +140,197 @@ function BoxModel() constructor{
 			Vertice7 = [Xmax, Ymax, Zmax]
 			Vertice8 = [Xmin, Ymax, Zmax]
 			
+			//Width Height and Comp
+			XTexOffset = Vertice6[0]-Vertice5[0]
+			YTexOffset = Vertice6[1]-Vertice2[1]
+			ZTexOffset = Vertice7[2]-Vertice6[2]//Maybe 67 because of z + or z-
 			
 			//Box of it
 			
 			#region FACE1 LEFT
+				var Offset_X = (TextureOffset[0])/TextureSize[0]
+				var Offset_Y =(TextureOffset[1]+XTexOffset)/TextureSize[1]
+				var WidthLeft = YTexOffset/TextureSize[0]
+				var HeightLeft= ZTexOffset/TextureSize[1]
+			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_red,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightLeft)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_blue,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthLeft,Offset_Y+HeightLeft)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice3[0],Vertice3[1],Vertice3[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_green,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthLeft,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_red,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightLeft)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice4[0],Vertice4[1],Vertice4[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_blue,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice3[0],Vertice3[1],Vertice3[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_green,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthLeft,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			#endregion
 			
 			#region FACE2 RIGHT
+				var Offset_X = (TextureOffset[0]+(XTexOffset*2))/TextureSize[0]
+				var Offset_Y =(TextureOffset[1]+XTexOffset)/TextureSize[1]
+				var WidthLeft = YTexOffset/TextureSize[0]
+				var HeightLeft= ZTexOffset/TextureSize[1]
+			
 				vertex_position_3d(VertexBuffer,Vertice5[0],Vertice5[1],Vertice5[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_red,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthLeft,Offset_Y+HeightLeft)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_blue,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightLeft)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_green,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice5[0],Vertice5[1],Vertice5[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_red,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthLeft,Offset_Y+HeightLeft)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice8[0],Vertice8[1],Vertice8[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_blue,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthLeft,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_green,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			#endregion
 			
 			#region FACE3 BOTTOM
+				var Offset_X = (TextureOffset[0]+YTexOffset+XTexOffset)/TextureSize[0]
+				var Offset_Y = TextureOffset[1]/TextureSize[1]
+				var WidthBottom = XTexOffset/TextureSize[0]
+				var HeightBottom= YTexOffset/TextureSize[1]
+			
 				vertex_position_3d(VertexBuffer,Vertice5[0],Vertice5[1],Vertice5[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_red,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_blue,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBottom)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_green,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_red,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y+HeightBottom)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_blue,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBottom)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_green,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			#endregion
 			
 			#region FACE4 TOP
+				var Offset_X = (TextureOffset[0]+YTexOffset)/TextureSize[0]
+				var Offset_Y = TextureOffset[1]/TextureSize[1]
+				var WidthTop = XTexOffset/TextureSize[0]
+				var HeightTop= YTexOffset/TextureSize[1]
+				
 				vertex_position_3d(VertexBuffer,Vertice3[0],Vertice3[1],Vertice3[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_red,Alpha)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y+HeightTop)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
-				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice3[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_blue,Alpha)
+				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightTop)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
-				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice3[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_green,Alpha)
+				vertex_position_3d(VertexBuffer,Vertice4[0],Vertice4[1],Vertice4[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
-				vertex_position_3d(VertexBuffer,Vertice8[0],Vertice8[1],Vertice3[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_red,Alpha)
+				vertex_position_3d(VertexBuffer,Vertice8[0],Vertice8[1],Vertice8[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
-				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice3[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_blue,Alpha)
+				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightTop)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			
-				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice3[2])
-				//vertex_texcoord(VertexBuffer,UvFaceFoward[0]+Size,UvFaceFoward[1]+Size)
-				vertex_colour(VertexBuffer,c_green,Alpha)
+				vertex_position_3d(VertexBuffer,Vertice4[0],Vertice4[1],Vertice4[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			#endregion
+			
+			#region FACE5 BACK
+				var Offset_X = (TextureOffset[0]+(XTexOffset*3))/TextureSize[0]
+				var Offset_Y =(TextureOffset[1]+XTexOffset)/TextureSize[1]
+				var WidthBack = YTexOffset/TextureSize[0]
+				var HeightBack= ZTexOffset/TextureSize[1]
+			
+				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBack,Offset_Y+HeightBack)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice5[0],Vertice5[1],Vertice5[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBack)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice4[0],Vertice4[1],Vertice4[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBack,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice8[0],Vertice8[1],Vertice8[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice5[0],Vertice5[1],Vertice5[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBack)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice4[0],Vertice4[1],Vertice4[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBack,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			#endregion
+			
+			#region FACE6 FRONT
+				var Offset_X = (TextureOffset[0]+XTexOffset)/TextureSize[0]
+				var Offset_Y =(TextureOffset[1]+XTexOffset)/TextureSize[1]
+				var WidthFront = YTexOffset/TextureSize[0]
+				var HeightFront= ZTexOffset/TextureSize[1]
+			
+				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y+HeightTop)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice3[0],Vertice3[1],Vertice3[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y+HeightTop)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightTop)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
 			#endregion
 		}
 	
@@ -245,7 +338,30 @@ function BoxModel() constructor{
 	
 	Render = function(){
 		gpu_set_zwriteenable(true)
-		vertex_submit(EntityVertex,pr_trianglelist,-1)
+		
+		//shader_set(Sh_BlockPass) Need Texture to work
+
+		//shader_set_uniform_f(global.Uniform_FogColor, 
+		//colour_get_red(global.SkyColor)/255, 
+		//colour_get_green(global.SkyColor)/255, 
+		//colour_get_blue(global.SkyColor)/255)
+
+		//shader_set_uniform_f(global.Uniform_FogDist,0,global.FogDist)
+		//shader_set_uniform_f(global.Uniform_AlphaPass,1)
+		
+		#region Renderer
+			var Matrix = matrix_build(xtranslate,ytranslate,ztranslate,xrotate,yrotate,zrotate,xscale,yscale,zscale)	
+			matrix_set(matrix_world,Matrix)
+		
+			//Actual Submit
+			vertex_submit(EntityVertex,pr_trianglelist,Texture)
+		
+			//Reset Wolrd Matrix
+			matrix_set(matrix_world,matrix_build(0,0,0,0,0,0,1,1,1))
+		#endregion
+		
+		//shader_reset()
+		
 		gpu_set_zwriteenable(false)
 	}
 }

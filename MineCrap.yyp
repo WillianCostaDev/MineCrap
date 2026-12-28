@@ -59,6 +59,7 @@
     {"id":{"name":"spr_block_Tile","path":"sprites/spr_block_Tile/spr_block_Tile.yy",},},
     {"id":{"name":"spr_block","path":"sprites/spr_block/spr_block.yy",},},
     {"id":{"name":"spr_box","path":"sprites/spr_box/spr_box.yy",},},
+    {"id":{"name":"spr_example","path":"sprites/spr_example/spr_example.yy",},},
     {"id":{"name":"spr_pig","path":"sprites/spr_pig/spr_pig.yy",},},
   ],
   "resourceType":"GMProject",
