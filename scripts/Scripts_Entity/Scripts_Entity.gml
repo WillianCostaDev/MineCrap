@@ -90,12 +90,21 @@ function ChunkIn(PointX,PointY,PointZ){
 	return Collided;
 }
 
-function Entity_Collision(){
+function EntitySetHeight(){
 	if Created = true{
-		z = 130*16
+		z = (global.SurfaceLevel*16)+round(GetHeight(0,x/16,y/16))*16
+		
+		z+=16
+		
+		xspd = 0
+		yspd = 0 
+		zspd = 0
+		
 		Created = false
 	}
-	
+}
+
+function Entity_Collision(){	
 	//X
 	if voxel_meeting(x+xspd, y, z){
 		while !voxel_meeting(x+sign(xspd), y, z) x += sign(xspd)

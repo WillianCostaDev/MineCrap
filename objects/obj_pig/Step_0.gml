@@ -1,4 +1,4 @@
-z = obj_player.z
+EntitySetHeight()
 
 Model.PositionModel(x,y,z)
 

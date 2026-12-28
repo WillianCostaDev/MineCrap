@@ -22,4 +22,6 @@ global.Player = []
 var current_player = SpawnEntity(obj_player,SpawnPlayerX,SpawnPlayerY,SpawnPlayerZ)
 array_push(global.Player,current_player)
 
-SpawnEntity(obj_pig,0,0,0)
+repeat(256){
+	SpawnEntity(obj_pig,8+random_range(-32,32)*16,8+random_range(-32,32)*16,0)
+}

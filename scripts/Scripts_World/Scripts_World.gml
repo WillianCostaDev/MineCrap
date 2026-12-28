@@ -27,6 +27,7 @@ function WorldBegin(){
 		global.MaxBlockZ = 176
 		global.MinBlockZ = 80
 		global.SeaLevel = 128
+		global.SurfaceLevel = 128
 		
 		global.BlockSize = 16
 		global.ChunkSize = 16
@@ -361,7 +362,7 @@ function Chunk(LoadedPosSet = noone) constructor{
 		//Normal Load
 		for (var block_x = 0; block_x < Size; block_x++) {
 			for (var block_y = 0; block_y < Size; block_y++) {
-				var Zclear = 128 + BlocksHeight[block_x,block_y]
+				var Zclear = global.SurfaceLevel + BlocksHeight[block_x,block_y]
 		
 				for (var block_z = 0; block_z < Size; block_z++) {
 					var type_current = GetBlockWorld(self, ChunkBlockX+block_x, ChunkBlockY+block_y, ChunkBlockZ+block_z, Zclear)

@@ -9,6 +9,7 @@ Entity_Collision()
 //	z = (128+32)*16
 //}
 if keyboard_check(vk_shift){z += 1}
+if keyboard_check(ord("R")){room_restart()}
 
 //z = 0
 

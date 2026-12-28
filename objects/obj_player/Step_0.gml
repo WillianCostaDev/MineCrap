@@ -24,6 +24,7 @@
 	}
 #endregion
 
+EntitySetHeight()
 
 //Jump
 var jump_input = keyboard_check(vk_space)
