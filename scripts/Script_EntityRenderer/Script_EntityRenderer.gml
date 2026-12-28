@@ -75,6 +75,8 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 			for (var j = 0; j < array_length(Model.boxes); j++)
 			{
 				var Box = Model.boxes[j]
+				
+				Parts[i].Name = Model.id
 			
 				var CoordYup = Box.coordinates
 				var CoorZup = [CoordYup[0],CoordYup[2],CoordYup[1],CoordYup[3],CoordYup[5],CoordYup[4]] //Inverts 2 to 1 and 5 to 4 so Z up
@@ -102,6 +104,10 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 				Parts[i].yrotate_global = RotateY
 				Parts[i].zrotate_global = RotateZ
 				
+				Parts[i].xscale_global = ScaleX
+				Parts[i].yscale_global = ScaleY
+				Parts[i].zscale_global = ScaleZ
+				
 				Parts[i].Coordinates = CoorZup
 				
 				Parts[i].TextureOffset = Box.textureOffset
@@ -119,12 +125,41 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 		PositionY = y
 		PositionZ = z
 	}
+	RotateModel = function(x,y,z){
+		RotateX = x
+		RotateY = y
+		RotateZ = z
+	}
+	ScaleModel = function(x,y,z){
+		ScaleX = x
+		ScaleY = y
+		ScaleZ = z
+	}
+	#endregion
+	
+	#region BoneSpecifics
+	//Parts[i].Name 
 	#endregion
 	
 	//Update
 	Update = function(){
-		Clear()
-		BuildParts()
+		for (var i = 0; i < array_length(Models); i++)
+		{
+			var Model = Parts[i]
+			
+			//Define Pos and Model General rotation
+			Parts[i].xposition_global = PositionX
+			Parts[i].yposition_global = PositionY
+			Parts[i].zposition_global = PositionZ
+				
+			Parts[i].xrotate_global = RotateX
+			Parts[i].yrotate_global = RotateY
+			Parts[i].zrotate_global = RotateZ
+			
+			Parts[i].xscale_global = ScaleX
+			Parts[i].yscale_global = ScaleY
+			Parts[i].zscale_global = ScaleZ
+		}
 	}
 	
 	//Renderer
@@ -158,6 +193,7 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	
 	//Holder
 	EntityVertex = noone
+	Name = "noone"
 	
 	//Box Boundings
 	Coordinates = [0,0,0,0,0,0]
@@ -180,6 +216,10 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	xrotate_global = 0
 	yrotate_global = 0
 	zrotate_global = 0
+	
+	xscale_global = 1
+	yscale_global = 1
+	zscale_global = 1
 	
 	//Matrice Atributtes
 	xrotate = 0
@@ -255,9 +295,9 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 			//Box of it
 			
 			#region FACE1 LEFT
-				var Offset_X = (TextureOffset[0]+YTexOffset)/TextureSize[0]
+				var Offset_X = (TextureOffset[0]+YTexOffset+XTexOffset)/TextureSize[0]
 				var Offset_Y = (TextureOffset[1]+YTexOffset)/TextureSize[1]
-				var WidthLeft = XTexOffset/TextureSize[0]
+				var WidthLeft = -XTexOffset/TextureSize[0]
 				var HeightLeft = ZTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
@@ -379,9 +419,9 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 			#endregion
 			
 			#region FACE5 BACK
-				var Offset_X = TextureOffset[0]/TextureSize[0]
+				var Offset_X = (TextureOffset[0]+YTexOffset*2+XTexOffset)/TextureSize[0]
 				var Offset_Y = (TextureOffset[1]+YTexOffset)/TextureSize[1]
-				var WidthBack = YTexOffset/TextureSize[0]
+				var WidthBack = -YTexOffset/TextureSize[0]
 				var HeightBack = ZTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
@@ -410,9 +450,9 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 			#endregion
 			
 			#region FACE6 FRONT
-				var Offset_X = (TextureOffset[0]+YTexOffset+XTexOffset)/TextureSize[0]
+				var Offset_X = (TextureOffset[0]+YTexOffset)/TextureSize[0]
 				var Offset_Y = (TextureOffset[1]+YTexOffset)/TextureSize[1]
-				var WidthFront = YTexOffset/TextureSize[0]
+				var WidthFront = -YTexOffset/TextureSize[0]
 				var HeightFront = ZTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
@@ -459,7 +499,7 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	
 			var MatrixRotate = matrix_build(xpivot+xtranslate, ypivot+ytranslate, zpivot+ztranslate, xrotate,yrotate,zrotate, xscale,yscale,zscale)
 			
-			var MatrixGlobalTransform = matrix_build(xposition_global,yposition_global,zposition_global,xrotate_global,yrotate_global,zrotate_global,1,1,1)
+			var MatrixGlobalTransform = matrix_build(xposition_global,yposition_global,zposition_global,xrotate_global,yrotate_global,zrotate_global,xscale_global,yscale_global,zscale_global)
 	
 			var FinalMatrix = matrix_multiply((matrix_multiply(MatrixToOrigin, MatrixRotate)),MatrixGlobalTransform)
 	
@@ -474,6 +514,7 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 		gpu_set_zwriteenable(false)
 	}
 }
+
 
 
 
