@@ -143,15 +143,15 @@ function BoxModel() constructor{
 			//Width Height and Comp
 			XTexOffset = Vertice6[0]-Vertice5[0]
 			YTexOffset = Vertice6[1]-Vertice2[1]
-			ZTexOffset = Vertice7[2]-Vertice6[2]//Maybe 67 because of z + or z-
+			ZTexOffset = Vertice7[2]-Vertice6[2]
 			
 			//Box of it
 			
 			#region FACE1 LEFT
-				var Offset_X = (TextureOffset[0])/TextureSize[0]
-				var Offset_Y =(TextureOffset[1]+XTexOffset)/TextureSize[1]
-				var WidthLeft = YTexOffset/TextureSize[0]
-				var HeightLeft= ZTexOffset/TextureSize[1]
+				var Offset_X = (TextureOffset[0]+YTexOffset)/TextureSize[0]
+				var Offset_Y = (TextureOffset[1]+YTexOffset)/TextureSize[1]
+				var WidthLeft = XTexOffset/TextureSize[0]
+				var HeightLeft = ZTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
 				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightLeft)
@@ -179,10 +179,10 @@ function BoxModel() constructor{
 			#endregion
 			
 			#region FACE2 RIGHT
-				var Offset_X = (TextureOffset[0]+(XTexOffset*2))/TextureSize[0]
-				var Offset_Y =(TextureOffset[1]+XTexOffset)/TextureSize[1]
-				var WidthLeft = YTexOffset/TextureSize[0]
-				var HeightLeft= ZTexOffset/TextureSize[1]
+				var Offset_X = (TextureOffset[0]+YTexOffset*2+XTexOffset)/TextureSize[0]
+				var Offset_Y = (TextureOffset[1]+YTexOffset)/TextureSize[1]
+				var WidthLeft = XTexOffset/TextureSize[0]
+				var HeightLeft = ZTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice5[0],Vertice5[1],Vertice5[2])
 				vertex_texcoord(VertexBuffer,Offset_X+WidthLeft,Offset_Y+HeightLeft)
@@ -216,27 +216,27 @@ function BoxModel() constructor{
 				var HeightBottom= YTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice5[0],Vertice5[1],Vertice5[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			
-				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
 				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBottom)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
-				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
-				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			
-				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
+				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
 				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y+HeightBottom)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
+				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
+				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+			
 				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBottom)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y+HeightBottom)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
-				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			#endregion
 			
@@ -251,11 +251,11 @@ function BoxModel() constructor{
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightTop)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice4[0],Vertice4[1],Vertice4[2])
-				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightTop)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice8[0],Vertice8[1],Vertice8[2])
@@ -263,19 +263,19 @@ function BoxModel() constructor{
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightTop)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice4[0],Vertice4[1],Vertice4[2])
-				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightTop)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			#endregion
 			
 			#region FACE5 BACK
-				var Offset_X = (TextureOffset[0]+(XTexOffset*3))/TextureSize[0]
-				var Offset_Y =(TextureOffset[1]+XTexOffset)/TextureSize[1]
+				var Offset_X = TextureOffset[0]/TextureSize[0]
+				var Offset_Y = (TextureOffset[1]+YTexOffset)/TextureSize[1]
 				var WidthBack = YTexOffset/TextureSize[0]
-				var HeightBack= ZTexOffset/TextureSize[1]
+				var HeightBack = ZTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
 				vertex_texcoord(VertexBuffer,Offset_X+WidthBack,Offset_Y+HeightBack)
@@ -303,33 +303,33 @@ function BoxModel() constructor{
 			#endregion
 			
 			#region FACE6 FRONT
-				var Offset_X = (TextureOffset[0]+XTexOffset)/TextureSize[0]
-				var Offset_Y =(TextureOffset[1]+XTexOffset)/TextureSize[1]
+				var Offset_X = (TextureOffset[0]+YTexOffset+XTexOffset)/TextureSize[0]
+				var Offset_Y = (TextureOffset[1]+YTexOffset)/TextureSize[1]
 				var WidthFront = YTexOffset/TextureSize[0]
-				var HeightFront= ZTexOffset/TextureSize[1]
+				var HeightFront = ZTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
-				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y+HeightTop)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightFront)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice3[0],Vertice3[1],Vertice3[2])
-				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthFront,Offset_Y)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
-				vertex_texcoord(VertexBuffer,Offset_X+WidthTop,Offset_Y+HeightTop)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightFront)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightTop)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthFront,Offset_Y+HeightFront)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			
 				vertex_position_3d(VertexBuffer,Vertice7[0],Vertice7[1],Vertice7[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_texcoord(VertexBuffer,Offset_X+WidthFront,Offset_Y)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			#endregion
 		}
