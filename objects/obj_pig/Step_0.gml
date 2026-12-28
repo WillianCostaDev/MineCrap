@@ -2,8 +2,14 @@
 
 Model.PositionModel(x,y,z)
 
-Model.RotateModelPart("head",0,0,0)
-Model.ScaleModelPart("head",2,2,2)
-Model.PositionModelPart("head",0,0,4)
+var spd_anim = 0.01
+var amp_anim = 90
 
-//Model.RotateModel(0,0,current_time*0.05)
+Model.RotateModelPart("leg1",sin(current_time*spd_anim)*-amp_anim,0,0)
+Model.RotateModelPart("leg2",sin(current_time*spd_anim)*amp_anim,0,0)
+Model.RotateModelPart("leg3",sin(current_time*spd_anim)*amp_anim,0,0)
+Model.RotateModelPart("leg4",sin(current_time*spd_anim)*-amp_anim,0,0)
+
+Model.RotateModelPart("head",0,0,0)
+
+Model.RotateModel(0,0,current_time*0.05)
