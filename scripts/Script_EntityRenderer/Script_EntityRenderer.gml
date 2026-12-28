@@ -31,6 +31,8 @@ vertex_format_add_texcoord()
 vertex_format_add_colour()
 global.EntityFormat = vertex_format_end()
 
+global.Uniform_AlphaEntity = shader_get_uniform(Sh_EntityPass,"EntityAlpha")
+
 //@EntityModel Functions
 
 //"Models/Entities/Pig/pig.jem"
@@ -515,14 +517,16 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	
 	Render = function(){
 		gpu_set_zwriteenable(true)
-		//shader_set(Sh_BlockPass)
+		shader_set(Sh_EntityPass)
 
-		//shader_set_uniform_f(global.Uniform_FogColor, 
-		//colour_get_red(global.SkyColor)/255, 
-		//colour_get_green(global.SkyColor)/255, 
-		//colour_get_blue(global.SkyColor)/255)
-		//shader_set_uniform_f(global.Uniform_FogDist,0,global.FogDist)
-		//shader_set_uniform_f(global.Uniform_AlphaPass,1)
+		shader_set_uniform_f(global.Uniform_FogColor, 
+		colour_get_red(global.SkyColor)/255, 
+		colour_get_green(global.SkyColor)/255, 
+		colour_get_blue(global.SkyColor)/255)
+		shader_set_uniform_f(global.Uniform_FogDist,0,global.FogDist)
+		
+		//Alpha Pass
+		shader_set_uniform_f(global.Uniform_AlphaEntity,Alpha)
 		
 		#region Renderer
 			var MatrixToOrigin = matrix_build(-xpivot,-ypivot,-zpivot, 0,0,0, 1,1,1)
@@ -540,7 +544,7 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 			matrix_set(matrix_world,matrix_build_identity())
 		#endregion
 		
-		//shader_reset()
+		shader_reset()
 		gpu_set_zwriteenable(false)
 	}
 }

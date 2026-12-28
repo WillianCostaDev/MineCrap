@@ -1,4 +1,4 @@
-//Entity_Collision()
+Entity_Collision()
 
 ////WolrdQuickRender()
 
@@ -8,19 +8,19 @@
 //	y = 0
 //	z = (128+32)*16
 //}
-//if keyboard_check(vk_shift){z += 1}
+if keyboard_check(vk_shift){z += 1}
 
-z = 0
+//z = 0
 
-if global.DebugCamExe > 0{
-	global.cam_yaw = 45
-	global.cam_pitch = 10
+//if global.DebugCamExe > 0{
+//	global.cam_yaw = 45
+//	global.cam_pitch = 10
 	
-	x = -32
-	y = 32
+//	x = -32
+//	y = 32
 	
-	global.DebugCamExe--
-}
+//	global.DebugCamExe--
+//}
 
-x += xspd
-y += yspd
+//x += xspd
+//y += yspd
