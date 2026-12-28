@@ -1,1 +1,2 @@
+Model.Update()
 Model.Render()

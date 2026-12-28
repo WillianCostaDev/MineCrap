@@ -45,6 +45,18 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	Texture = sprite_get_texture(SpriteTexture,0)
 	TextureSize = [sprite_get_width(SpriteTexture),sprite_get_height(SpriteTexture)]
 	
+	PositionX = 0
+	PositionY = 0
+	PositionZ = 0
+	
+	RotateX = 0
+	RotateY = 0
+	RotateZ = 0
+	
+	ScaleX = 1
+	ScaleY = 1
+	ScaleZ = 1
+	
 	//Parts
 	Parts = []
 	
@@ -65,12 +77,33 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 				var Box = Model.boxes[j]
 			
 				var CoordYup = Box.coordinates
+				var CoorZup = [CoordYup[0],CoordYup[2],CoordYup[1],CoordYup[3],CoordYup[5],CoordYup[4]] //Inverts 2 to 1 and 5 to 4 so Z up
 				
-				var CoorZup = [CoordYup[0],CoordYup[2],CoordYup[1],CoordYup[3],CoordYup[5],CoordYup[4]]
+				//Rotation
+				if variable_struct_exists(Model, "rotate"){
+					Parts[i].xrotate = Model.rotate[0]
+					Parts[i].yrotate = Model.rotate[2]
+					Parts[i].zrotate = Model.rotate[1]
+				}
+
+				//Translate
+				if variable_struct_exists(Model, "translate"){
+					Parts[i].xpivot = -Model.translate[0]
+					Parts[i].ypivot = -Model.translate[2]
+					Parts[i].zpivot = -Model.translate[1]
+				}
 				
-				show_debug_message(CoorZup)
+				//Define Pos and Model General rotation
+				Parts[i].xtranslate = PositionX
+				Parts[i].ytranslate = PositionY
+				Parts[i].ztranslate = PositionZ
+				
+				Parts[i].xrotate += RotateX
+				Parts[i].yrotate += RotateY
+				Parts[i].zrotate += RotateZ
 				
 				Parts[i].Coordinates = CoorZup
+				
 				Parts[i].TextureOffset = Box.textureOffset
 			
 				Parts[i].BuildBox(Parts[i].EntityVertex)
@@ -78,6 +111,11 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 		
 			Parts[i].VertexBufferEnd()
 		}
+	}
+	
+	//Update
+	Update = function(){
+	
 	}
 	
 	//Renderer
@@ -132,6 +170,10 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	xtranslate = 0
 	ytranslate = 0
 	ztranslate = 0
+	
+	xpivot = 0
+	ypivot = 0
+	zpivot = 0
 	
 	xscale = 1
 	yscale = 1
@@ -262,27 +304,27 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 				var HeightBottom= YTexOffset/TextureSize[1]
 			
 				vertex_position_3d(VertexBuffer,Vertice5[0],Vertice5[1],Vertice5[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBottom)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			
-				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
-				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y+HeightBottom)
-				vertex_colour(VertexBuffer,c_white,Alpha)
-			
-				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
 				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
 				vertex_colour(VertexBuffer,c_white,Alpha)
-			
-				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
+
+				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
 				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y)
 				vertex_colour(VertexBuffer,c_white,Alpha)
-			
-				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
+
+				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBottom)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+
+				vertex_position_3d(VertexBuffer,Vertice2[0],Vertice2[1],Vertice2[2])
 				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y+HeightBottom)
 				vertex_colour(VertexBuffer,c_white,Alpha)
-			
+
+				vertex_position_3d(VertexBuffer,Vertice6[0],Vertice6[1],Vertice6[2])
+				vertex_texcoord(VertexBuffer,Offset_X+WidthBottom,Offset_Y)
+				vertex_colour(VertexBuffer,c_white,Alpha)
+
 				vertex_position_3d(VertexBuffer,Vertice1[0],Vertice1[1],Vertice1[2])
-				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y)
+				vertex_texcoord(VertexBuffer,Offset_X,Offset_Y+HeightBottom)
 				vertex_colour(VertexBuffer,c_white,Alpha)
 			#endregion
 			
@@ -393,16 +435,17 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 		//shader_set_uniform_f(global.Uniform_FogDist,0,global.FogDist)
 		//shader_set_uniform_f(global.Uniform_AlphaPass,1)
 		
-			#region Renderer
-				var Matrix = matrix_build(xtranslate,ytranslate,ztranslate,xrotate,yrotate,zrotate,xscale,yscale,zscale)	
-				matrix_set(matrix_world,Matrix)
-		
-				//Actual Submit
-				vertex_submit(EntityVertex,pr_trianglelist,Texture)
-		
-				//Reset Wolrd Matrix
-				matrix_set(matrix_world,matrix_build(0,0,0,0,0,0,1,1,1))
-			#endregion
+		#region Renderer
+			var MatrixToOrigin = matrix_build(-xpivot,-ypivot,-zpivot, 0,0,0, 1,1,1)
+	
+			var MatrixRotate = matrix_build(xpivot+xtranslate, ypivot+ytranslate, zpivot+ztranslate, xrotate,yrotate,zrotate, xscale,yscale,zscale)
+	
+			matrix_set(matrix_world, matrix_multiply(MatrixToOrigin, MatrixRotate))
+	
+			vertex_submit(EntityVertex,pr_trianglelist,Texture)
+	
+			matrix_set(matrix_world,matrix_build_identity())
+		#endregion
 		
 		//shader_reset()
 		gpu_set_zwriteenable(false)
