@@ -193,8 +193,13 @@ function WorldClean(){
 		if BlockZ > Zclear-DirtZ and BlockZ < Zclear{
 			BlockType_Set = BlockType.Dirt
 		}
-		if BlockZ = round(Zclear){
+		
+		if BlockZ = round(Zclear) and BlockZ > global.SeaLevel-2{
 			BlockType_Set = BlockType.Grass
+		}
+		
+		if BlockZ = round(Zclear) and BlockZ < global.SeaLevel-6 and (NoisePoint(BlockX,BlockY,1)+NoisePoint(BlockX,BlockY,0.5))/2 < 0{
+			BlockType_Set = BlockType.Stone
 		}
 		
 		if BlockType_Set = BlockType.Air and BlockZ < global.SeaLevel{BlockType_Set = BlockType.Water}

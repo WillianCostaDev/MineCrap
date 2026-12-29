@@ -1,6 +1,27 @@
 EntitySetHeight()
 
+//Entity_Collision()
+
+//Ground
+if voxel_meeting(x,y,z-1){
+	grounded = true
+}else{
+	grounded = false
+}
+
+if grounded{
+	
+}else{
+	Entity_Gravity()
+}
+
 Model.PositionModel(x,y,z)
+
+x += xspd
+y += yspd
+
+zspd = 0
+z = 0//-16
 
 var spd_anim = 0.01
 var amp_anim = 90

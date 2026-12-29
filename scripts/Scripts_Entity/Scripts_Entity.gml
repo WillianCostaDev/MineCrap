@@ -48,8 +48,13 @@ function Entity_Setup(){
 }
 
 function Entity_Atributtes(){
+	//Atributtes
 	Gravity = 0.2
 	Mass = 1
+	
+	//Flags
+	grounded = true
+	running = false
 }
 
 function ChunkIn(PointX,PointY,PointZ){
@@ -92,9 +97,9 @@ function ChunkIn(PointX,PointY,PointZ){
 
 function EntitySetHeight(){
 	if Created = true{
-		z = (global.SurfaceLevel*16)+round(GetHeight(0,x/16,y/16))*16
-		
-		z+=16
+		x += 8
+		y += 8
+		z = (global.SurfaceLevel*16)+round(GetHeight(0,round(x/16),round(y/16)))*16
 		
 		xspd = 0
 		yspd = 0 
@@ -128,6 +133,11 @@ function Entity_Collision(){
 		zspd = 0
 	}
 	z += zspd
+	
+	//Stuck
+	if voxel_meeting(x, y, z) and Created = false{
+		z += 16
+	}
 }
 function voxel_meeting(x_, y_, z_){
 	var half = width/2

@@ -25,13 +25,26 @@ Example = {
 }
 */
 
-vertex_format_begin()
-vertex_format_add_position_3d()
-vertex_format_add_texcoord()
-vertex_format_add_colour()
-global.EntityFormat = vertex_format_end()
+function Entity_Renderer_Init(){
+	//Start All Render if Dont exist
+	if instance_exists(obj_EntityRenderer){exit;}
+	
+	vertex_format_begin()
+	vertex_format_add_position_3d()
+	vertex_format_add_texcoord()
+	vertex_format_add_colour()
+	global.EntityFormat = vertex_format_end()
 
-global.Uniform_AlphaEntity = shader_get_uniform(Sh_EntityPass,"EntityAlpha")
+	global.Uniform_AlphaEntity = shader_get_uniform(Sh_EntityPass,"EntityAlpha")
+	
+	global.EntityRendererObject = instance_create_depth(0,0,0,obj_EntityRenderer)
+	global.EntityModelStruct = []
+}
+
+function Entity_RendererAddSelf(){
+	//Push Self to Renderer
+	array_push(global.EntityModelStruct,self)
+}
 
 //@EntityModel Functions
 
@@ -42,10 +55,16 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	//Load Model
 	ModelStruct = JEMReader(PathModel)
 	
+	//Init Renderer if not exist
+	Entity_Renderer_Init()
+	Entity_RendererAddSelf()
+	
 	Models = []
 	TextureSprite = SpriteTexture
 	Texture = sprite_get_texture(SpriteTexture,0)
 	TextureSize = [sprite_get_width(SpriteTexture),sprite_get_height(SpriteTexture)]
+	
+	PartsStruct = {}
 	
 	PositionX = 0
 	PositionY = 0
@@ -73,7 +92,13 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 			//Box
 			Parts[i] = new BoxModel(TextureSprite, noone)
 			Parts[i].VertexBufferBegin()
+			
+			//Registry PartStruct in dictionary based on name, great
+	
+			//Name Struct
+			variable_struct_set(PartsStruct,Model.id,Parts[i])
 		
+			//Build Boxes
 			for (var j = 0; j < array_length(Model.boxes); j++)
 			{
 				var Box = Model.boxes[j]
@@ -140,32 +165,26 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	#endregion
 	
 	#region Part Functions
-	PositionModelPart = function(PartName,x,y,z){
-		for(var i = 0;i < array_length(Parts);i++){
-			if Parts[i].Name = PartName{
-				Parts[i].xtranslate = x
-				Parts[i].ytranslate = y
-				Parts[i].ztranslate = z
-			}
-		}
+	PositionModelPart = function(PartName,x,y,z){	
+		var PartGet = variable_struct_get(PartsStruct,PartName)
+		
+		PartGet.xtranslate = x
+		PartGet.ytranslate = y
+		PartGet.ztranslate = z
 	}
 	RotateModelPart = function(PartName,x,y,z){
-		for(var i = 0;i < array_length(Parts);i++){
-			if Parts[i].Name = PartName{
-				Parts[i].xrotate = x
-				Parts[i].yrotate = y
-				Parts[i].zrotate = z
-			}
-		}
+		var PartGet = variable_struct_get(PartsStruct,PartName)
+
+		PartGet.xrotate = x
+		PartGet.yrotate = y
+		PartGet.zrotate = z
 	}
 	ScaleModelPart = function(PartName,x,y,z){
-		for(var i = 0;i < array_length(Parts);i++){
-			if Parts[i].Name = PartName{
-				Parts[i].xscale = x
-				Parts[i].yscale = y
-				Parts[i].zscale = z
-			}
-		}
+		var PartGet = variable_struct_get(PartsStruct,PartName)
+		
+		PartGet.xscale = x
+		PartGet.yscale = y
+		PartGet.zscale = z
 	}
 	#endregion
 	
@@ -516,14 +535,6 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	#endregion
 	
 	Render = function(){
-		gpu_set_zwriteenable(true)
-		shader_set(Sh_EntityPass)
-
-		shader_set_uniform_f(global.Uniform_FogColor, 
-		colour_get_red(global.SkyColor)/255, 
-		colour_get_green(global.SkyColor)/255, 
-		colour_get_blue(global.SkyColor)/255)
-		shader_set_uniform_f(global.Uniform_FogDist,0,global.FogDist)
 		
 		//Alpha Pass
 		shader_set_uniform_f(global.Uniform_AlphaEntity,Alpha)
@@ -543,9 +554,6 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	
 			matrix_set(matrix_world,matrix_build_identity())
 		#endregion
-		
-		shader_reset()
-		gpu_set_zwriteenable(false)
 	}
 }
 

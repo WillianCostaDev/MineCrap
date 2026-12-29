@@ -36,6 +36,7 @@
   },
   "name":"MineCrap",
   "resources":[
+    {"id":{"name":"obj_EntityRenderer","path":"objects/obj_EntityRenderer/obj_EntityRenderer.yy",},},
     {"id":{"name":"obj_pig","path":"objects/obj_pig/obj_pig.yy",},},
     {"id":{"name":"obj_player","path":"objects/obj_player/obj_player.yy",},},
     {"id":{"name":"obj_world","path":"objects/obj_world/obj_world.yy",},},
