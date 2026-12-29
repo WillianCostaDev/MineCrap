@@ -39,6 +39,8 @@ function Entity_Renderer_Init(){
 	
 	global.EntityRendererObject = instance_create_depth(0,0,0,obj_EntityRenderer)
 	global.EntityModelStruct = []
+	
+	global.EntityModelType = {}
 }
 
 function Entity_RendererAddSelf(){
@@ -53,7 +55,8 @@ function Entity_RendererAddSelf(){
 
 function EntityModel(PathModel,SpriteTexture) constructor{
 	//Load Model
-	ModelStruct = JEMReader(PathModel)
+	ModelStruct = noone
+	ModelIdentify = PathModel
 	
 	//Init Renderer if not exist
 	Entity_Renderer_Init()
@@ -80,69 +83,72 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	
 	//Parts
 	Parts = []
+	SharedParts = []
 	
 	//Part Builder
 	BuildParts = function(){
-		Models = ModelStruct.models
-	
-		for (var i = 0; i < array_length(Models); i++)
-		{
-			var Model = Models[i]
-		
-			//Box
-			Parts[i] = new BoxModel(TextureSprite, noone)
-			Parts[i].VertexBufferBegin()
+		if !variable_struct_exists(global.EntityModelType,ModelIdentify){
 			
-			//Registry PartStruct in dictionary based on name, great
-	
-			//Name Struct
-			variable_struct_set(PartsStruct,Model.id,Parts[i])
-		
-			//Build Boxes
-			for (var j = 0; j < array_length(Model.boxes); j++)
+			//Read Json
+			ModelStruct = JEMReader(ModelIdentify)
+			
+			//Take just the Boxes for building:
+			Models = ModelStruct.models
+			
+			for (var i = 0; i < array_length(Models); i++)
 			{
-				var Box = Model.boxes[j]
+				var Model = Models[i]
 				
-				Parts[i].Name = Model.id
-			
-				var CoordYup = Box.coordinates
-				var CoorZup = [CoordYup[0],CoordYup[2],CoordYup[1],CoordYup[3],CoordYup[5],CoordYup[4]] //Inverts 2 to 1 and 5 to 4 so Z up
+				//Box
+				SharedParts[i] = new BoxModel(TextureSprite, noone)
+				SharedParts[i].VertexBufferBegin()
 				
-				//Rotation
-				if variable_struct_exists(Model, "rotate"){
-					Parts[i].xrotate = Model.rotate[0]
-					Parts[i].yrotate = Model.rotate[2]
-					Parts[i].zrotate = Model.rotate[1]
+				//Build Boxes
+				for (var j = 0; j < array_length(Model.boxes); j++)
+				{
+					var Box = Model.boxes[j]
+					
+					SharedParts[i].Name = Model.id
+					
+					var CoordYup = Box.coordinates
+					var CoorZup = [CoordYup[0],CoordYup[2],CoordYup[1],CoordYup[3],CoordYup[5],CoordYup[4]] //Inverts 2 to 1 and 5 to 4 so Z up
+					
+					//Rotation
+					if variable_struct_exists(Model, "rotate"){
+						SharedParts[i].xrotate = Model.rotate[0]
+						SharedParts[i].yrotate = Model.rotate[2]
+						SharedParts[i].zrotate = Model.rotate[1]
+					}
+					
+					//Translate
+					if variable_struct_exists(Model, "translate"){
+						SharedParts[i].xpivot = -Model.translate[0]
+						SharedParts[i].ypivot = -Model.translate[2]
+						SharedParts[i].zpivot = -Model.translate[1]
+					}
+					
+					SharedParts[i].Coordinates = CoorZup
+					
+					SharedParts[i].TextureOffset = Box.textureOffset
+					
+					SharedParts[i].BuildBox(SharedParts[i].EntityVertex)
 				}
-
-				//Translate
-				if variable_struct_exists(Model, "translate"){
-					Parts[i].xpivot = -Model.translate[0]
-					Parts[i].ypivot = -Model.translate[2]
-					Parts[i].zpivot = -Model.translate[1]
-				}
 				
-				//Define Pos and Model General rotation
-				Parts[i].xposition_global = PositionX
-				Parts[i].yposition_global = PositionY
-				Parts[i].zposition_global = PositionZ
-				
-				Parts[i].xrotate_global = RotateX
-				Parts[i].yrotate_global = RotateY
-				Parts[i].zrotate_global = RotateZ
-				
-				Parts[i].xscale_global = ScaleX
-				Parts[i].yscale_global = ScaleY
-				Parts[i].zscale_global = ScaleZ
-				
-				Parts[i].Coordinates = CoorZup
-				
-				Parts[i].TextureOffset = Box.textureOffset
-			
-				Parts[i].BuildBox(Parts[i].EntityVertex)
+				SharedParts[i].VertexBufferEnd()
 			}
+			
+			//Mark Model Type in Memory
+			variable_struct_set(global.EntityModelType,ModelIdentify,SharedParts)
+		}
 		
-			Parts[i].VertexBufferEnd()
+		//Just Load
+		SharedParts = variable_struct_get(global.EntityModelType,ModelIdentify)
+		
+		//Construct partStruct
+		for (var i = 0; i < array_length(SharedParts); i++){
+			//Name Struct
+			Parts[i] = new EntityPose(SharedParts[i])
+			variable_struct_set(PartsStruct,SharedParts[i].Name,Parts[i])
 		}
 	}
 	
@@ -165,8 +171,9 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	#endregion
 	
 	#region Part Functions
-	PositionModelPart = function(PartName,x,y,z){	
+	PositionModelPart = function(PartName,x,y,z){
 		var PartGet = variable_struct_get(PartsStruct,PartName)
+		if PartGet == undefined{exit}
 		
 		PartGet.xtranslate = x
 		PartGet.ytranslate = y
@@ -174,13 +181,15 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	}
 	RotateModelPart = function(PartName,x,y,z){
 		var PartGet = variable_struct_get(PartsStruct,PartName)
-
+		if PartGet == undefined{exit}
+		
 		PartGet.xrotate = x
 		PartGet.yrotate = y
 		PartGet.zrotate = z
 	}
 	ScaleModelPart = function(PartName,x,y,z){
 		var PartGet = variable_struct_get(PartsStruct,PartName)
+		if PartGet == undefined{exit}
 		
 		PartGet.xscale = x
 		PartGet.yscale = y
@@ -192,41 +201,25 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	//Parts[i].Name 
 	#endregion
 	
-	//Update
-	Update = function(){
-		for (var i = 0; i < array_length(Models); i++)
-		{
-			var Model = Parts[i]
-			
-			//Define Pos and Model General rotation
-			Parts[i].xposition_global = PositionX
-			Parts[i].yposition_global = PositionY
-			Parts[i].zposition_global = PositionZ
-				
-			Parts[i].xrotate_global = RotateX
-			Parts[i].yrotate_global = RotateY
-			Parts[i].zrotate_global = RotateZ
-			
-			Parts[i].xscale_global = ScaleX
-			Parts[i].yscale_global = ScaleY
-			Parts[i].zscale_global = ScaleZ
-		}
-	}
-	
 	//Renderer
 	Render = function(){
-		for (var i = 0; i < array_length(Models); i++)
+		var MatrixGlobalTransform = matrix_build(PositionX,PositionY,PositionZ,RotateX,RotateY,RotateZ,ScaleX,ScaleY,ScaleZ)
+		
+		for (var i = 0; i < array_length(Parts); i++)
 		{
 			var Model = Parts[i]
-		
-			Model.Render()
+			
+			Model.Source.Render(Model,MatrixGlobalTransform)
 		}
+		
+		matrix_set(matrix_world,matrix_build_identity())
 	}
 	
 	//Cleaner
 	Clear = function(){
-		for(var i = 0; i < array_length(Parts);i++){
-			Parts[i].VertexClear()
+		var ListIndex = array_get_index(global.EntityModelStruct,self)
+		if ListIndex != -1{
+			array_delete(global.EntityModelStruct,ListIndex,1)
 		}
 	}
 	
@@ -234,6 +227,27 @@ function EntityModel(PathModel,SpriteTexture) constructor{
 	BuildParts()
 }
 
+function EntityPose(Part) constructor{
+	Source = Part
+	
+	
+	//Matrice Atributtes
+	xrotate = 0
+	yrotate = 0
+	zrotate = 0
+	
+	xtranslate = 0
+	ytranslate = 0
+	ztranslate = 0
+	
+	xpivot = 0
+	ypivot = 0
+	zpivot = 0
+	
+	xscale = 1
+	yscale = 1
+	zscale = 1
+}
 
 
 
@@ -534,25 +548,24 @@ function BoxModel(TextureFeed,VertexFeed) constructor{
 	
 	#endregion
 	
-	Render = function(){
-		
+	Render = function(Pose,ModelMatrix){
+	
 		//Alpha Pass
 		shader_set_uniform_f(global.Uniform_AlphaEntity,Alpha)
-		
+	
 		#region Renderer
 			var MatrixToOrigin = matrix_build(-xpivot,-ypivot,-zpivot, 0,0,0, 1,1,1)
-	
-			var MatrixRotate = matrix_build(xpivot+xtranslate, ypivot+ytranslate, zpivot+ztranslate, xrotate,yrotate,zrotate, xscale,yscale,zscale)
-			
-			var MatrixGlobalTransform = matrix_build(xposition_global,yposition_global,zposition_global,xrotate_global,yrotate_global,zrotate_global,xscale_global,yscale_global,zscale_global)
-	
-			var FinalMatrix = matrix_multiply((matrix_multiply(MatrixToOrigin, MatrixRotate)),MatrixGlobalTransform)
-	
-			matrix_set(matrix_world, FinalMatrix)
-	
+		
+			var MatrixRotate = matrix_build(
+				xpivot+Pose.xtranslate, ypivot+Pose.ytranslate, zpivot+Pose.ztranslate,
+				xrotate+Pose.xrotate, yrotate+Pose.yrotate, zrotate+Pose.zrotate,
+				Pose.xscale, Pose.yscale, Pose.zscale)
+		
+			var FinalMatrix = matrix_multiply(matrix_multiply(MatrixToOrigin,MatrixRotate),ModelMatrix)
+		
+			matrix_set(matrix_world,FinalMatrix)
+		
 			vertex_submit(EntityVertex,pr_trianglelist,Texture)
-	
-			matrix_set(matrix_world,matrix_build_identity())
 		#endregion
 	}
 }
